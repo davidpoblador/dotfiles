@@ -67,9 +67,11 @@
 # Build-from-source toolchain
 # Compilers / generators that other installs may pull in as deps.
 #
+"brew:cairo" = "latest"                       # 2D graphics lib; pycairo builds against it (Manim in video-production)
 "brew:cmake" = "latest"
 "brew:coreutils" = "latest"                  # GNU versions of ls, cp, etc. (prefixed with 'g')
 "brew:create-dmg" = "latest"                 # used by factoryfloor release scripts
+"brew:pkgconf" = "latest"                     # pkg-config, finds cairo when pycairo builds from source
 "brew:node" = "latest"                       # JavaScript runtime for tooling that needs system node
 "brew:protobuf" = "latest"
 "brew:sentencepiece" = "latest"              # tokenizer lib, pulled in by ML tooling
