@@ -145,7 +145,7 @@ release binaries, which is what the tap's formula usually downloads anyway. It
 reads those releases directly and sidesteps the Homebrew API. `resend` and
 `vacant` are installed that way; see the mise tool list.
 
-Do not reach for `ubi:`. It is deprecated and goes away in mise 2027.1.0.
+Do not reach for `ubi:`. mise removed it in 2026.11.15, and a config that names it fails to install.
 Porting an entry across the two means translating the options, not just the
 prefix: `github:` has no `tag_regex`, and passing one is silently ignored
 rather than rejected. To pick out one package's tags in a monorepo, use
