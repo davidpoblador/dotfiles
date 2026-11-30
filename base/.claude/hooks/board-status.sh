@@ -27,13 +27,9 @@ case "$event" in
     report "state=clear"
     ;;
   Stop)
-    transcript=$(printf '%s' "$input" | jq -r '.transcript_path // empty')
-    [ -f "$transcript" ] || exit 0
-    # The last assistant entry that has text is the reply David sees.
-    reply=$(tail -n 400 "$transcript" |
-      jq -rs '[.[] | select(.type == "assistant")
-                   | [.message.content[]? | select(.type == "text") | .text] | join("\n")
-                   | select(. != "")] | last // ""' 2>/dev/null)
+    # The reply David sees comes in the hook input. The transcript file is written
+    # asynchronously and can still end with the previous reply when Stop fires.
+    reply=$(printf '%s' "$input" | jq -r '.last_assistant_message // ""')
     count=$(printf '%s\n' "$reply" | grep '^🙋' | grep -vc 'nothing for you')
     if [ "${count:-0}" -gt 0 ]; then
       if [ "$count" -eq 1 ]; then text="1 question waiting"; else text="$count questions waiting"; fi
