@@ -4,3 +4,10 @@
 .claude/worktrees/
 .env
 .env.local
+
+# impeccable plugin hook state (per machine, written into the project). The plugin
+# excludes it in .git/info/exclude, but in a linked worktree it writes that to the
+# worktree gitdir, which git never reads.
+.impeccable/hook.cache.json
+.impeccable/hook.pending.json
+.impeccable/config.local.json
