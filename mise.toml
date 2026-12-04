@@ -380,6 +380,15 @@ fi
 
 [ "$(uname -s)" = "Darwin" ] || exit 0
 
+# Spotlight's shortcuts off (64: ⌘Space search, 65: ⌥⌘Space Finder search), so
+# Raycast can take ⌘Space. activateSettings applies them without a logout.
+for hotkey in "64 1048576" "65 1572864"; do
+  set -- $hotkey
+  defaults write com.apple.symbolichotkeys AppleSymbolicHotKeys -dict-add "$1" \
+    "<dict><key>enabled</key><false/><key>value</key><dict><key>parameters</key><array><integer>65535</integer><integer>49</integer><integer>$2</integer></array><key>type</key><string>standard</string></dict></dict>"
+done
+/System/Library/PrivateFrameworks/SystemAdministration.framework/Resources/activateSettings -u 2>/dev/null || true
+
 # Wallpapers: synced folder, GUI symlink, apply to attached displays
 WALLPAPERS_DIR="$HOME/sync/exchange/wallpapers"
 mkdir -p "$WALLPAPERS_DIR"
