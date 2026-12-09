@@ -7,10 +7,10 @@
 set -uo pipefail
 
 INPUT=$(cat)
-MODEL=$(printf '%s' "$INPUT" | jq -r '.tool_input.model // empty')
+MODEL=$(printf '%s' "$INPUT" | jq -r '.tool_input.model // empty | ascii_downcase')
 TYPE=$(printf '%s' "$INPUT" | jq -r '.tool_input.subagent_type // empty')
 
-case "$MODEL" in fable*) ;; *) [ "$TYPE" = architect ] || exit 0 ;; esac
+case "$MODEL" in *fable*) ;; *) [ "$TYPE" = architect ] || exit 0 ;; esac
 
 jq -nc --arg r "Fable spawn (model: ${MODEL:-from agent}, agent: ${TYPE:-default}). Fable runs need David's yes for this task; approve here only if he gave it." \
 	'{hookSpecificOutput: {hookEventName: "PreToolUse", permissionDecision: "ask", permissionDecisionReason: $r}}'
