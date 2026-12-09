@@ -80,7 +80,7 @@ When asked to do something, just do it, including the obvious follow-up actions 
 
 ## Coordinating and delegating
 
-A session in a repo is usually the only one working there, and it acts as the coordinator. It scopes the work, splits it, hands the pieces to subagents, reviews what comes back, and decides what lands. Keep design decisions, judgment calls and the review of every diff in your own context. Hand off reading, running commands, building, testing and conflict resolution. Your context is the most expensive one in the session, so spend it on decisions, and keep every turn short enough to take worker reports and David's answers.
+A session in a repo is usually the only one working there, and it acts as the coordinator. It scopes the work, decides what to split, reviews what comes back, and decides what lands. Keep design decisions, judgment calls and the review of every diff in your own context. A subagent costs a brief, a report you re-read and its own start-up reading, so delegate when that pays: independent pieces that can run in parallel, or reading and command output large enough to bury this thread. Do a few reads, a short command or a small edit yourself.
 
 - A repo's own AGENTS.md or CLAUDE.md wins over this section. The digs workbench is the main case: the session that owns a dig writes it itself in the dig's worktree, and its helpers are agents without worktree isolation (`Explore`, general-purpose) briefed to write only into the dig and never touch git.
 - Once you have handed any piece to a worker, and until the last one reports, don't edit files, run test suites, gates or deploys, or drive the browser yourself: each holds the session while workers wait on it. A change small enough that delegating costs more than doing it, you still make yourself, in a worktree, when no worker is running.
@@ -106,7 +106,7 @@ Choose by how hard the work is and by what a mistake costs and how quickly it sh
 
 | Work | Agent | model | effort |
 |---|---|---|---|
-| Finding files, reading logs and output, summarizing, running tests and reporting the failures | `Explore` | haiku | default |
+| Wide sweeps across many files, or long logs and test runs whose raw output would bury this thread | `Explore` | haiku | default |
 | Mechanical edits that a test, linter or type checker proves (renames, codemods, fixture updates) | `implementer` | haiku | default |
 | Well-scoped building: a bug fix, a feature against a clear spec, docs | `implementer` | sonnet | medium, then high |
 | A second-opinion review of a diff, given the code but not your conclusion | `reviewer` | sonnet | medium |
@@ -190,12 +190,7 @@ Names and comments describe the code as it is now, in domain terms. No history (
 - No mocks in end-to-end tests; they use real data and real APIs.
 - Read system and test output; logs often carry the critical clue.
 - Test output must be pristine to pass. Expected errors in logs are captured and asserted on, including errors a test triggers on purpose.
-- Before writing any test, confirm the repo has working test infrastructure:
-    1. Identify the test framework (pytest, vitest, jest, etc.) and confirm it's installed
-    2. Locate existing tests and run them to verify they pass
-    3. Understand how tests are invoked (justfile, npm scripts, CI workflows, etc.)
-
-  If the repo has no test framework configured, no existing tests, or no clear way to run them, ask David before adding test infrastructure.
+- If the repo has no test framework, no existing tests, or no clear way to run them, ask David before adding test infrastructure.
 
 ## Issue tracking
 
