@@ -236,7 +236,7 @@
     "fleet@alltuner-infrastructure": true,
     "i-have-adhd@i-have-adhd": true,
     "brand@alltuner-presence": true,
-    "toolsmith@prime-radiant-marketplace": true
+    "toolsmith@prime-radiant-marketplace": false
   },
   "extraKnownMarketplaces": {
     "astral-sh": {
@@ -301,12 +301,6 @@
       "source": {
         "source": "github",
         "repo": "resend/resend-skills"
-      }
-    },
-    "prime-radiant-marketplace": {
-      "source": {
-        "source": "github",
-        "repo": "prime-radiant-inc/prime-radiant-marketplace"
       }
     },
     "alltuner-presence": {
