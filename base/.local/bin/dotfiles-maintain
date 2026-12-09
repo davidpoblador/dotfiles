@@ -12,6 +12,17 @@ stale() {
   [ ! -f "$CACHE_DIR/$1" ] || [ -n "$(find "$CACHE_DIR/$1" -mmin +"$2" 2>/dev/null)" ]
 }
 
+# quiet <label> <command...>: silent on success; on failure, writes a dated
+# line and the command's output to stderr, which launchd sends to the log
+quiet() {
+  local label=$1 out status
+  shift
+  out=$("$@" 2>&1) && return 0
+  status=$?
+  printf '%s %s failed (exit %s):\n%s\n' "$(date '+%F %T')" "$label" "$status" "$out" >&2
+  return "$status"
+}
+
 # Match the shell's MISE_ENV (macs are dev, Linux is prod; see .zshenv)
 case "$(uname -s)" in
   Darwin) export MISE_ENV=dev ;;
@@ -19,15 +30,15 @@ case "$(uname -s)" in
 esac
 
 if command -v mise >/dev/null 2>&1 && stale mise_last_update 1380; then
-  mise self-update -y >/dev/null 2>&1
-  mise upgrade -y >/dev/null 2>&1 && touch "$CACHE_DIR/mise_last_update"
+  quiet "mise self-update" mise self-update -y
+  quiet "mise upgrade" mise upgrade -y && touch "$CACHE_DIR/mise_last_update"
 fi
 
 # Formulae only: upgrading a cask restarts the app under you, so casks wait
 # for an interactive `bubu`.
 if command -v brew >/dev/null 2>&1 && stale brew_last_update 1380; then
-  brew update >/dev/null 2>&1
-  brew upgrade --formula >/dev/null 2>&1
+  quiet "brew update" brew update
+  quiet "brew upgrade" brew upgrade --formula
   touch "$CACHE_DIR/brew_last_update"
 fi
 
