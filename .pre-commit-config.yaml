@@ -1,7 +1,20 @@
-# ABOUTME: Pre-commit hooks for this public repo, run by prek.
-# ABOUTME: Scans staged changes for credentials before they can be committed.
+# ABOUTME: Git hooks for this public repo, run by prek: a credential scan before
+# ABOUTME: each commit, and a dotfiles apply after each pull into the main checkout.
+default_install_hook_types: [pre-commit, post-merge]
 repos:
   - repo: https://github.com/gitleaks/gitleaks
     rev: v8.30.1
     hooks:
       - id: gitleaks
+  # A pull can add files under a symlink-each target, and only an apply links
+  # them. Applying from a worktree would bake its path into the links, so the
+  # hook runs only in the main checkout.
+  - repo: local
+    hooks:
+      - id: dotfiles-apply
+        name: mise dotfiles apply
+        language: system
+        entry: sh -c '[ "$(git rev-parse --absolute-git-dir)" = "$(git rev-parse --path-format=absolute --git-common-dir)" ] || exit 0; mise dotfiles apply'
+        stages: [post-merge]
+        always_run: true
+        pass_filenames: false
