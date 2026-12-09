@@ -1,6 +1,6 @@
 ---
 name: dig
-description: Start a dig, a self-contained investigation in David's research workbench at ~/repos/digs, as a detached background session. Use when he poses a research question, a "why does X do Y", a comparison, or a topic to look into that is not a change to the code in front of us, and when this session is NOT already inside ~/repos/digs. Use it also when he says to dig into something or to look into it in the background.
+description: Start a dig, a self-contained investigation in David's research workbench at ~/repos/digs, as a detached background session. Use when he poses a research question, a "why does X do Y", a comparison, or a topic to look into that needs real investigation (more than a quick answer from what is already at hand) and is not a change to the code in front of us, and when this session is NOT already inside ~/repos/digs. Use it also when he says to dig into something or to look into it in the background.
 argument-hint: "the question or topic to dig into"
 allowed-tools: Bash(claude-bg-dispatch:*), Bash(claude agents:*), Bash(claude logs:*), Bash(ls:*), Write, ListAgents
 ---
@@ -142,9 +142,10 @@ reports back on its own.
 ## Several at once
 
 Parallel digs are fine, and the sessions do not collide: each works in its own
-worktree. They do all regenerate the same index in `README.md`, so **their PRs
-conflict with each other** and have to be merged one at a time, oldest first,
-each one rebased or reindexed after the previous merge.
+worktree. They all feed the same index in `README.md`, but their PRs don't
+conflict if each follows the workbench's rule: a dig branch leaves `README.md`
+as main has it (no reindex on the branch), a pushed branch is merged and never
+rebased, and one reindex PR off main follows the merges.
 
 `claude agents` lists them. The full mechanics of background sessions, including
 how trust and `--add-dir` behave, are in the `dispatch` skill.

@@ -21,12 +21,12 @@ search-only.
    nothing. Check the sites it hits, and the ones it should hit and doesn't.
 2. **Apply.** Rerun with `-U` (`--update-all`). Never use `--interactive`: it
    waits for keystrokes an agent can't send.
-3. **Review** with `git diff`.
-4. **Format, then type check**, with the project's own recipes where it has
+3. **Format, then type check**, with the project's own recipes where it has
    them (`just fmt`, `just lint`), otherwise `ruff format .` and the type
    checker through the project's environment (`uv run ty check`). Run the
    formatter in fix mode, not only `--check`: rewrites can leave stray spaces
-   or reflow a call onto fewer lines.
+   or reflow a call onto fewer lines. Then read the final `git diff`, which
+   now holds the formatter's changes on top of the preview you checked.
 
 Exit codes tell you about misses, which is what perl and sed never do:
 
