@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
-# ABOUTME: PreToolUse(Agent) hook: asks David before any subagent spawn on fable
-# ABOUTME: (a model: fable override, or the architect agent, which runs on fable).
+# ABOUTME: PreToolUse(Agent) hook: asks David before any subagent spawn on fable:
+# ABOUTME: a model override naming fable, or an `architect` agent (fable in apps).
 #
-# A fork runs on the session's own model and its tool input names none, so a
-# fork is caught only when it carries an explicit fable override.
+# Apps not yet updated to the reference's single `worker` still ship a
+# repo-local `architect` agent on fable. A spawn with no model runs on the
+# session's own model, and its tool input names none, so the hook can only see
+# an explicit fable override.
 set -uo pipefail
 
 INPUT=$(cat)
