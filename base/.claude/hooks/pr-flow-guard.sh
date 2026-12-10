@@ -55,7 +55,13 @@ check_segment() {
 
 	case "${1##*/}" in
 	cd)
-		cd "$(expand_home "${2:-~}")" 2>/dev/null || true
+		local target
+		target=$(expand_home "${2:-~}")
+		# A relative cd from an unknown directory lands somewhere unknown too.
+		[ "$cwd_unknown" = 1 ] && [[ "$target" != /* ]] && return 0
+		# The hook runs before the command, so a directory that an earlier
+		# segment creates (git worktree add, gh repo clone) doesn't exist yet.
+		if cd "$target" 2>/dev/null; then cwd_unknown=0; else cwd_unknown=1; fi
 		return 0
 		;;
 	gh)
@@ -94,8 +100,12 @@ check_segment() {
 		case "$tok" in -*) ;; *) positional+=("$tok") ;; esac
 	done
 
-	local current
-	current=$(git -C "$dir" branch --show-current 2>/dev/null)
+	# In a directory that doesn't exist yet the current branch is unknown, so
+	# only an explicit main/master refspec is denied there.
+	local current=
+	if [ "$cwd_unknown" = 0 ] || [[ "$dir" == /* ]]; then
+		current=$(git -C "$dir" branch --show-current 2>/dev/null)
+	fi
 	if [ "${#positional[@]}" -le 1 ]; then
 		# No refspec: push.default=simple pushes the current branch.
 		is_protected "$current" && ! direct_push_allowed "$dir" "${positional[0]:-}" &&
@@ -112,6 +122,9 @@ check_segment() {
 	done
 	return 0
 }
+
+# Set to 1 by a cd into a directory that doesn't exist when the hook runs.
+cwd_unknown=0
 
 # Split compound commands into simple ones; quoting is not parsed, which errs
 # on the side of checking more segments, never fewer.
