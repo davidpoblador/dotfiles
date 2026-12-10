@@ -85,9 +85,11 @@ done
 # `command` skips the zsh wrapper function, which appends terminal reset codes.
 out=$(cd "$target" && command claude "${args[@]}" -- "$prompt" 2>&1) || true
 
+# Claude Code names the folder it refused, which may be the target or any
+# --add-dir, so pass its own line through.
 if printf '%s' "$out" | grep -q 'not trusted'; then
-    echo "claude-bg-dispatch: $target is not a trusted workspace." >&2
-    echo "  Read what is in it, then: claude-trust-workspace $target" >&2
+    printf '%s\n' "$out" | grep 'not trusted' | sed 's/^/claude-bg-dispatch: /' >&2
+    echo "  Read what is in that folder, then: claude-trust-workspace <folder>" >&2
     exit 3
 fi
 
