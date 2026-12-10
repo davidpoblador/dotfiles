@@ -1,8 +1,8 @@
 # Dotfiles repo — Claude Code instructions
 
-## This is a PUBLIC repository
+## This is a public repository
 
-**NEVER commit secrets, credentials, tokens, API keys, passwords, or private hostnames to this repo.**
+Never commit secrets, credentials, tokens, API keys, passwords, or private hostnames: anything pushed here is public.
 
 A gitleaks pre-commit hook enforces this. `mise bootstrap` installs it via
 `prek install`; run that once by hand in a fresh clone if you commit before
@@ -15,14 +15,9 @@ every commit, verify that no file contains:
 - `.env` file contents
 - Cloud account IDs
 
-If something needs a secret, store it with fnox in that project's `fnox.toml`
-(plain `fnox set NAME` from its repo): values are age-encrypted inline and safe
-to commit. Don't add secrets to the global config `dev/.config/fnox/config.toml`:
-it is exported into every shell, so it holds only machine-level config
-(`[providers.age]`, `[daemon]`, Atuin's sync secrets). It is a tracked dotfile;
-`fnox set -g` edits it through the `~/.config/fnox/config.toml` symlink, so
-commit any change via PR. Never commit plaintext secrets, and never read or
-copy `~/sync/secrets/keys.txt` (the age identity).
+The global fnox config (see Secrets in the global AGENTS.md) is the tracked
+dotfile `dev/.config/fnox/config.toml`; `fnox set -g` edits it through the
+`~/.config/fnox/config.toml` symlink, so commit any change via PR.
 
 ## Repo structure
 
@@ -35,7 +30,7 @@ copy `~/sync/secrets/keys.txt` (the age identity).
 - One commit per logical change
 - Commit messages: lowercase, imperative, concise
 - Test changes locally before pushing (new terminal; `mise dotfiles apply` / `mise bootstrap --dry-run` for structural changes)
-- `mise dotfiles apply` must run from `~/repos/dotfiles`, NEVER from a worktree: symlinks bake the config file's directory
+- Never run `mise dotfiles apply` from a worktree, only from `~/repos/dotfiles`: symlinks bake the config file's directory
 - Keep `[dotfiles]` targets scoped to subtrees. A `symlink-each` entry scans its whole destination for stale links, so a `~` target walks every file under `$HOME` (~7M here: 4 minutes, silent). Scoped entries make the same apply take under a second. A whole-file entry scans nothing, which is why the root-level dotfiles are listed individually
 - A worktree under `.claude/worktrees/` is nested inside the main checkout, so mise loads the parent's `mise.toml` too. Timing or config experiments run there also see the parent's entries; test outside the repo to isolate
 - Any new script must be `chmod +x` before committing (symlink deployment preserves the git mode; systemd fails with 203/EXEC on 644)
