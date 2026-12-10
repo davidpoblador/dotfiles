@@ -56,4 +56,5 @@ Inside a worktree, Claude Code refuses any Bash call it can't prove keeps git in
 - One plain command per call: no `&&` or `;` chains and no leading `cd` (the session already sits in the worktree); keep pipes to a short filter. Several independent calls can go in one turn.
 - Literal paths and arguments: no `$VAR`, `$(…)` or backticks. To use a variable's value, print it first and paste the literal.
 - No loops or heredocs. Multi-step logic goes in a script file written with `Write`, run in one call; file content goes through `Write`, not `cat <<EOF`.
+- It also refuses commands aimed at the main checkout (`git -C <main>`, a `cd` out of the worktree). After a merge, leave the worktree first (`ExitWorktree`), then delete its branch and pull from the main checkout.
 - When a call is refused, rewrite it into these shapes rather than rewording the same one.
