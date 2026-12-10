@@ -115,7 +115,7 @@ Names and comments describe the code as it is now, in domain terms. No history (
 - Don't rebase a branch that has been pushed and reviewed without David's say-so.
 - "Ship", "ship it" or "merge it" from David means `/land`, never Claude Code's built-in `/ship`, which does something else (other agents: follow `~/.claude/commands/land.md`). After any merge, return the session to an up-to-date main checkout without being asked; don't leave it parked in a merged worktree.
 - Never `git checkout .` or `git reset --hard` to tidy up the main checkout: it can hold uncommitted work that isn't yours.
-- Stale worktrees (merged, or abandoned with no work in them) pile up under `.claude/worktrees/`. David clears them with `worktree-sweep` (`HOOK_DRY_RUN=1` first to preview); don't delete other sessions' worktrees by hand.
+- Stale worktrees (merged, or abandoned with no work in them) pile up under `.claude/worktrees/`. After a merge, run `worktree-sweep` yourself, without asking: it keeps any worktree with unpushed work, uncommitted changes or a live session's lock. Don't delete other sessions' worktrees by hand.
 
 ## Testing
 
