@@ -2,7 +2,8 @@
   "env": {
     "ENABLE_LSP_TOOL": "1",
     "CLAUDE_CODE_ENABLE_CFC": "0",
-    "ANTHROPIC_API_KEY": ""
+    "ANTHROPIC_API_KEY": "",
+    "IMPECCABLE_HOOK_QUIET": "1"
   },
   "attribution": {
     "commit": "",
@@ -96,7 +97,11 @@
       "WebSearch"
     ],
     "deny": [],
-    "defaultMode": "auto"
+    "defaultMode": "auto",
+    "ask": [
+      "Agent(model:fable)",
+      "Agent(subagent_type:architect)"
+    ]
   },
   "model": "opus[1m]",
   "enableAllProjectMcpServers": true,
@@ -117,10 +122,6 @@
         "hooks": [
           {
             "type": "command",
-            "command": "~/.claude/hooks/session-start-setup.sh"
-          },
-          {
-            "type": "command",
             "command": "~/.claude/hooks/mise-env.sh"
           }
         ]
@@ -131,16 +132,6 @@
             "type": "command",
             "command": "/bin/sh -c 'rex __internal session-start --agent claude --feature-session-naming=false 2>/dev/null || true'",
             "timeout": 5
-          }
-        ]
-      }
-    ],
-    "SubagentStart": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "~/.claude/hooks/session-start-setup.sh"
           }
         ]
       }
@@ -163,26 +154,6 @@
             "type": "command",
             "command": "~/.claude/hooks/pr-flow-guard.sh",
             "if": "Bash(gh pr merge *)"
-          }
-        ]
-      },
-      {
-        "matcher": "Agent",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "~/.claude/hooks/fable-spawn-gate.sh"
-          }
-        ]
-      }
-    ],
-    "PostToolUse": [
-      {
-        "matcher": "EnterWorktree",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "~/.claude/hooks/session-start-setup.sh"
           }
         ]
       }

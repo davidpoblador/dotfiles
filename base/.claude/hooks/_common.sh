@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-# ABOUTME: Shared helpers for the session-start hook and worktree-sweep (logging, git checks).
+# ABOUTME: Helpers for worktree-sweep (logging, git checks).
 # ABOUTME: Sourced, not executed.
 #
 # Conventions:

@@ -3,7 +3,7 @@
 # ABOUTME: keeping any with unpushed work, uncommitted changes or a live session. Run by hand.
 #
 # HOOK_DRY_RUN=1 logs what it would remove without touching anything. The log
-# is /tmp/worktree-hooks-<date>.log, shared with the session-start hook.
+# is /tmp/worktree-hooks-<date>.log.
 
 set -u
 PATH="$HOME/.local/bin:$HOME/.local/share/mise/shims:/opt/homebrew/bin:/usr/local/bin:$PATH"
