@@ -206,8 +206,7 @@
     "reference@alltuner-reference": true,
     "fleet@alltuner-infrastructure": true,
     "i-have-adhd@i-have-adhd": true,
-    "brand@alltuner-presence": true,
-    "toolsmith@prime-radiant-marketplace": false
+    "brand@alltuner-presence": true
   },
   "extraKnownMarketplaces": {
     "astral-sh": {
