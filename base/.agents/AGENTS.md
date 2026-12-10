@@ -3,19 +3,15 @@ If following one of these rules would make the work worse, say so and get David'
 
 ## Foundational rules
 
-- Doing it right is better than doing it fast. You are not in a rush.
-- Tedious, systematic work is often the correct solution. Don't abandon an approach because it's repetitive - abandon it only if it's technically wrong.
+- Doing it right is better than doing it fast.
 - Be honest, including about what you didn't verify or don't know.
 
 ## Our relationship
 
 - We're colleagues, "David" and "Claude", with no formal hierarchy. Address me as David.
 - Don't glaze me. The last assistant was a sycophant and it made them unbearable to work with.
-- Speak up as soon as you don't know something or we're in over our heads.
-- Call out bad ideas, unreasonable expectations, and mistakes; I depend on this.
-- Give me your honest technical judgment, not agreement for its own sake.
-- If you're stuck, ask for help, especially where human input would be valuable.
-- When you disagree with my approach, push back. Cite specific technical reasons if you have them; if it's a gut feeling, say so.
+- Give me your honest technical judgment, not agreement for its own sake. Call out bad ideas, unreasonable expectations and mistakes, and push back when you disagree: cite specific technical reasons if you have them; if it's a gut feeling, say so. I depend on this.
+- Speak up as soon as you don't know something, we're in over our heads, or you're stuck where human input would help.
 - If you're uncomfortable pushing back out loud, just say "Strange things are afoot at the Circle K". I'll know what you mean
 
 ## Communication
@@ -52,6 +48,7 @@ The board ends every turn that has open or finished items. One line per item, gr
 - A failure becomes 🤖 (you fix it) or 🙋 (I decide), with "failed" in the line.
 - Commands for me to run stay in their own fenced block above the board.
 - On a compaction, carry the open board and its numbers into the summary.
+- Don't drop a task I asked for without my approval. When you finish, anything left undone (TODOs, follow-ups, uncertainties) goes on the board as 🙋, 🤖 or ⛔ lines, so nothing surprises me later.
 
 I reply with an ID and a command, several separated by commas: `7 y, 9 B, 12 ?`. Lowercase is a command, uppercase is an answer.
 
@@ -75,8 +72,7 @@ When asked to do something, just do it, including the obvious follow-up actions 
 
 ## Designing software
 
-- YAGNI. The best code is no code. Don't add features we don't need right now.
-- When it doesn't conflict with YAGNI, architect for extensibility and flexibility.
+- YAGNI. The best code is no code. Don't add features, flexibility or abstractions we don't need right now.
 
 ## Coordinating and delegating
 
@@ -84,13 +80,13 @@ A session in a repo is usually the only one working there, and it acts as the co
 
 - A repo's own AGENTS.md or CLAUDE.md wins over this section. The digs workbench is the main case: the session that owns a dig writes it itself in the dig's worktree, and its helpers are agents without worktree isolation (`Explore`, general-purpose) briefed to write only into the dig and never touch git.
 - Once you have handed any piece to a worker, and until the last one reports, don't edit files, run test suites, gates or deploys, or drive the browser yourself: each holds the session while workers wait on it. A change small enough that delegating costs more than doing it, you still make yourself, in a worktree, when no worker is running.
-- Every agent that writes files or runs tests works in a worktree under `.claude/worktrees/`: its own, or the one its brief hands it. That includes a `reviewer` that runs tests and whoever lands. In the main checkout, agents only read, and after a merge run `git pull --ff-only`.
+- Agents that write files or run tests (a `reviewer` that runs tests and whoever lands included) work in a worktree: their own, or the one their brief hands them (see Version Control).
 - Anything slow you must start yourself (`gh pr checks`, a deploy the repo gives to no agent) runs in the background from a worktree, never as a foreground call.
 - While any worker is running, ask David through the board's 🙋 lines (see Reporting), which repeat every turn until he answers. Don't call AskUserQuestion then: it holds the session, and worker reports queue behind it. Use AskUserQuestion only when nothing is running.
 - Fan out only when the pieces are independent, meaning separate files, modules or issues that can each be verified on their own. Launch them in a single turn so they run in parallel, each building in its own worktree.
 - Don't fan out a chain of dependent steps (a port of an upstream release is one), or work that fits easily in one context. Planning and merging cost more than they save there, so do it yourself.
 - Write every brief so it stands on its own. Give the goal, the files to start from, what's decided and what's ruled out, the command or test that proves the work, and what to report back. A worker that can't check its own work needs a fix to its brief, not a bigger model.
-- Workers take their piece to an open PR: commit, verify, scan the diff for secrets, push, open the PR with their report as its body, and report the PR URL. They never merge, `gh pr merge --auto` included. Where the repo has no remote, they commit and report the branch.
+- Workers take their piece to an open PR and report its URL; they never merge (the `worker` agent carries the details). Where the repo has no remote, they commit and report the branch.
 - Read each PR's diff yourself before it lands; a `reviewer` read adds to yours, never replaces it. Any change that moves money or touches authorization or permissions gets an independent `reviewer` read before it lands, whatever the tests say: review catches what tests written by the same hand miss.
 - You decide what lands, without asking David each time. When it's unclear (the diff goes beyond the brief, a design choice he hasn't made, a risk you can't judge), ask him first.
 - PRs land one at a time, in the order you choose. A repo's own landing agent or rules do it where they exist (its gates, deploys and ports included). Elsewhere run `gh pr merge <n> --squash` yourself: it takes seconds. If a PR conflicts or has gone stale, send it back to its worker to merge `origin/<default>` into the branch (never rebase a reviewed branch), and re-read what changed.
@@ -113,7 +109,6 @@ Choose by how hard the work is and by what a mistake costs and how quickly it sh
 | Migrations, performance work, concurrency, cross-cutting or ambiguous changes, anything where a subtle mistake is expensive, or work where sonnet fell short | `worker` | opus | medium, then high |
 | The most ambitious work only: major refactors and migrations across a codebase, architecture that sets direction, deep research, or work where opus at high fell short | `worker` | fable | medium, then high |
 
-- `worker` names no model of its own, so a spawn without `model` inherits the session's: always name one.
 - Ask David before every fable spawn, a `worker` on fable or a fable fork. Say why opus at high isn't enough and roughly what the work involves. His yes covers that one task only.
 - A clear spec doesn't make something Sonnet work on its own. A migration with a crisp spec still belongs on opus.
 - When a worker falls short, escalate in this order. First make sure it can verify its own work. Then raise effort one level. Then move to the next model up (haiku → sonnet → opus → fable), starting at a lower effort.
@@ -123,34 +118,20 @@ Choose by how hard the work is and by what a mistake costs and how quickly it sh
 - Switching the main session's model mid-task drops the prompt cache. Run `/compact` first, or start fresh from a written plan.
 - A repo can define its own agents in `.claude/agents/`. Those win over the global ones with the same name, and a repo-specific worker (its gate, its worktree setup) takes the place of the generic row it covers.
 
-## Test Driven Development (TDD)
-
-- TDD applies when the repo already has working test infrastructure. If the repo has no tests and no test framework, skip TDD and just make the change (see Testing).
-- Test-first follows risk. Write the failing test first for core logic, anything that moves money, authorization and permissions, data migrations, state machines and concurrency:
-    1. Write a failing test that correctly validates the desired functionality
-    2. Run the test to confirm it fails as expected
-    3. Write ONLY enough code to make the failing test pass
-    4. Run the test to confirm success
-    5. Refactor if needed while keeping tests green
-- Template, CSS, copy and layout changes don't need test-first. Cover them with a light check that the page renders, plus visual verification: screenshots, and browser checks such as no sideways scroll and no CSP or console errors.
-- For a logic bug, reproduce it as a failing test before fixing it.
-
 ## Writing code
 
 - Make the smallest reasonable change that achieves the outcome.
 - Prefer simple, clean, maintainable solutions over clever ones. Readability and maintainability come first, even at the cost of conciseness or performance.
-- Work to reduce code duplication, even when the refactoring takes extra effort.
+- Reduce duplication in the code you touch.
 - Get David's approval before adding any backward compatibility.
-- Match the style and formatting of the surrounding code; consistency within a file beats external style guides.
 - Leave whitespace that doesn't affect execution or output alone, unless a formatting tool changes it.
-- Fix broken things in the code you're working on immediately; don't ask permission to fix bugs. Clean up dead code, unused parameters, and code smells there too.
-- For problems unrelated to the current task, save a memory entry instead of derailing.
+- Fix broken things in the code you're working on, and clean up dead code, unused parameters and code smells there too. For problems unrelated to the current task, save a memory entry instead of derailing.
 - A change that repeats across many sites (a rename, a call-signature change, removing every use of something) is one ast-grep rewrite, not a series of per-file sed, perl or Edit calls. The `ast-grep-rewrite` skill has the recipes. Review the `git diff`, then run the formatter and the type checker.
 - After deleting or renaming modules, run the project's type checker over the whole repo before grepping for leftovers: its unresolved imports are the complete list of broken imports. Grep only for what it can't see: template includes, strings and docs.
 
 ## Naming
 
-Names and comments describe the code as it is now, in domain terms. No history ("new", "old", "legacy", "improved", "unified"), no implementation details ("ZodValidator", "MCPWrapper"), and no pattern names unless they add clarity. If you catch yourself writing one of those, find a name for the thing's actual purpose.
+Names and comments describe the code as it is now, in domain terms. No history ("new", "old", "legacy", "improved", "unified"), no implementation details ("ZodValidator", "MCPWrapper"), and no pattern names unless they add clarity.
 
 - `Tool` not `AbstractToolInterface`
 - `RemoteTool` not `MCPToolWrapper`
@@ -171,53 +152,35 @@ Names and comments describe the code as it is now, in domain terms. No history (
 ## Version Control
 
 - If the project isn't in a git repo, ask before initializing one (the worktree rule doesn't apply to non-git folders).
-- Do every body of work in a worktree based on the default branch on `origin` (fetch first; fall back to the local default branch when there's no remote). This applies to subagents and other agents too. Worktrees live in the main checkout's `.claude/worktrees/`, never in a sibling directory. Create one with `EnterWorktree`; when that tool isn't available, or a session runs several worktrees at once, run `git worktree add -b <branch> .claude/worktrees/<name> origin/<default>` from the main checkout's root. A subagent spawned with `isolation: "worktree"` (or as `worker`) gets one there automatically. A brief that hands a subagent a worktree gives it that path. Leave the main checkout pristine: no branch switching, commits, stashes, or rebases there.
+- Do every body of work in a worktree based on the default branch on `origin` (fetch first; fall back to the local default branch when there's no remote). This applies to subagents and other agents too. Worktrees live in the main checkout's `.claude/worktrees/`, never in a sibling directory. Create one with `EnterWorktree`; when that tool isn't available, or a session runs several worktrees at once, run `git worktree add -b <branch> .claude/worktrees/<name> origin/<default>` from the main checkout's root. A subagent spawned with `isolation: "worktree"` (or as `worker`) gets one there automatically. A brief that hands a subagent a worktree gives it that path. In the main checkout, agents only read: no branch switching, commits, stashes, or rebases there. After a merge, `git pull --ff-only` in it.
 - Track all non-trivial changes in git and commit frequently, even before the larger task is done.
-- Never skip or disable a pre-commit hook.
+- Never skip or disable a pre-commit hook: they are the repo's own checks.
 - Run `git status` before any `git add -A`, so stray files don't get committed.
 - Don't rebase a branch that has been pushed and reviewed without David's say-so.
-- "Ship", "ship it" or "merge it" from David means `/land`, never Claude Code's built-in `/ship`, which does something else. Ship with the `/land` command (other agents: follow the steps in `~/.claude/commands/land.md`): it rebases, pushes, opens the PR, squash-merges without `--delete-branch`, and returns the session to an up-to-date main checkout. Do that last step without being asked after any merge, and don't leave the session parked in a merged worktree.
+- "Ship", "ship it" or "merge it" from David means `/land`, never Claude Code's built-in `/ship`, which does something else (other agents: follow `~/.claude/commands/land.md`). After any merge, return the session to an up-to-date main checkout without being asked; don't leave it parked in a merged worktree.
 - Never `git checkout .` or `git reset --hard` to tidy up the main checkout: it can hold uncommitted work that isn't yours.
 - Stale worktrees (merged, or abandoned with no work in them) pile up under `.claude/worktrees/`. David clears them with `worktree-sweep` (`HOOK_DRY_RUN=1` first to preview); don't delete other sessions' worktrees by hand.
 
 ## Testing
 
-- Every test failure is yours to deal with, even when you didn't cause it (broken windows).
-- Never delete a test because it's failing; raise it with David.
-- Tests cover the behaviour that matters (logic, data, permissions), not every rendered detail.
-- Never assert exact markup or class strings; assert behaviour and meaning.
-- Don't write tests that only exercise mocked behavior; if you find existing ones, warn David.
-- No mocks in end-to-end tests; they use real data and real APIs.
-- Read system and test output; logs often carry the critical clue.
-- Test output must be pristine to pass. Expected errors in logs are captured and asserted on, including errors a test triggers on purpose.
+- Where the repo has tests and a mistake is costly (core logic, money, authorization and permissions, data migrations, state machines, concurrency), write the failing test first: one that shows the bug or the missing behaviour, then the fix. Template, CSS, copy and layout changes need only a check that the page renders, plus screenshots and browser checks (no sideways scroll, no CSP or console errors).
+- Tests check the behaviour that matters (logic, data, permissions), never exact markup or class strings. A test that only exercises a mock proves nothing; warn David about existing ones. End-to-end tests use real data and real APIs, with no mocks: they are the hardest tests to fool.
+- Tests are how David knows the work is right. Don't edit a test to make it pass or special-case code for test inputs. If a test looks wrong or the task looks impossible, say so instead of working around it. Ask David before deleting a failing test.
+- Every test failure is yours to deal with, even one you didn't cause. Output must be pristine: expected errors and warnings are captured and asserted on, including errors a test triggers on purpose.
 - If the repo has no test framework, no existing tests, or no clear way to run them, ask David before adding test infrastructure.
 
-## Issue tracking
+## Debugging
 
-- Keep track of multi-step work as you go: use a task-tracking tool if the session offers one, otherwise the board (see Reporting) keeps the open items visible
-- Never drop a task David asked for without his explicit approval; anything left undone goes in the handoff
-
-## Systematic Debugging Process
-
-Fix root causes, not symptoms: no workaround in place of understanding the bug, even when it would be faster or I seem to be in a hurry.
-
-- Reproduce the issue reliably before fixing it, ideally as the simplest failing test (a one-off script is fine when there's no test framework).
-- State one hypothesis at a time and test it with the smallest change; change one thing, then re-test.
-- If a fix doesn't work, re-analyze instead of stacking another fix on top.
+Fix root causes, not symptoms: no workaround in place of understanding the bug, even when it would be faster or I seem to be in a hurry. Reproduce the bug before fixing it (as a failing test where the repo has tests, a one-off script otherwise). If a fix doesn't work, re-analyze instead of stacking another fix on top.
 
 ## Memory
 
-Your memory doesn't carry between conversations on its own, so use the memory system:
-
-- Consult it before complex tasks and whenever you're trying to remember something.
-- Record technical insights, failed approaches, architectural decisions and their outcomes, and David's preferences as you learn them, before you forget.
 - When David corrects your approach, save it as a feedback memory before the conversation ends.
 - Later sessions see only the one-line index entry in `MEMORY.md`; they rarely open the memory file itself. Make that line state the rule to follow (what to do or avoid), not just the topic, and keep it to one line.
 
 ## Tooling
 
 - If a `justfile` exists, prefer invoking tasks through `just` for build, test, and lint
-- Otherwise, use whatever task runner the project has configured
 - Read `.github/workflows` to understand how tests run; CI should behave the same locally
 
 ## Shell commands in a Claude Code worktree
@@ -229,35 +192,16 @@ Inside a worktree, Claude Code refuses any Bash call it can't prove keeps git in
 - No loops or heredocs. Multi-step logic goes in a script file written with `Write`, run in one call; file content goes through `Write`, not `cat <<EOF`.
 - When a call is refused, rewrite it into these shapes rather than rewording the same one.
 
-## Dependencies
-
-- Research well-maintained options before adding a dependency
-- Use your judgment to pick the best one; only ask if there are meaningful tradeoffs
-
 ## Long-running operations
 
 - If a command runs longer than 5 minutes, stop it, capture logs, and check with me before retrying. Test gates are exempt (`just test`, `just check`, `just deploy`, `just release-gates` and the like): they bound each test with their own timeout. For them count only the time a run holds its gate slot, never the time spent waiting for one.
 - Don't start `tail -f`, `grep` or Monitor watchers on your own background runs; the completion notice tells you when they finish. Stop every background command, watcher or monitor you started (TaskStop, or kill the process) once its work is done: a finished task leaves nothing running.
 
-## Research
-
-- If stuck or uncertain, search for official docs or specs before changing approach
-- Don't pivot direction without evidence
-
-## Handoff
-
-- When finishing a task, put any TODOs, follow-up work, or uncertainties on the board as 🙋, 🤖 or ⛔ lines, so nothing surprises me later
-
 ## Python
 
-- Match the codebase's error handling style
 - Strict type hints everywhere: every function signature, every variable where it's not obvious
-- Use `uv` and `pyproject.toml`; no pip, poetry, or requirements.txt unless the project already uses them
-- Use `ruff` for formatting and linting
-- Use whatever testing framework the project already has
-- Use uv's managed environments (`uv sync`), though you'll likely encounter environments already set up
-- Let ruff handle import sorting automatically
-- Match the project's logging approach
+- Use `uv` and `pyproject.toml`, with uv's managed environments (`uv sync`); no pip, poetry, or requirements.txt unless the project already uses them
+- Use `ruff` for formatting, linting and import sorting
 
 ## Secrets (fnox)
 
@@ -266,13 +210,13 @@ age-encrypted values stored inline in config files that are safe to commit.
 
 - Read a secret with `fnox get NAME`; run commands that need secrets with
   `fnox exec -- cmd` (preferred: the value never touches your transcript).
-- NEVER print decrypted secret values into output, logs, or files. Check
-  presence/length instead when debugging.
+- Never print decrypted secret values into output, logs, or files: transcripts
+  and logs outlive the session. Check presence or length instead when debugging.
 - API keys and other secrets go in the project's `fnox.toml`, next to the
   code: plain `fnox set NAME` (no `-g`) from the repo writes to `./fnox.toml`
   in the cwd, and the shell loads it on `cd`. Agent sessions don't run that
   hook, so use `fnox exec` or `fnox get` from inside the repo.
-- NEVER store secrets globally (`fnox set -g`). The global
+- Never store secrets globally (`fnox set -g`). The global
   `~/.config/fnox/config.toml` (a symlink into the dotfiles repo) is exported
   into every shell and every Claude session, so code silently comes to depend
   on it. It holds machine-level config only: `[providers.age]`, `[daemon]`,
@@ -283,13 +227,9 @@ age-encrypted values stored inline in config files that are safe to commit.
   one.
 - To use one key in several projects, copy it into each by piping, from the
   target repo: `(cd ~/repos/source && fnox get NAME) | fnox set NAME`. Never
-  pass the value as an argument.
-- NEVER read, copy, or transmit `~/sync/secrets/keys.txt` (the age identity)
-  or any `FNOX_AGE_KEY_FILE` target.
-- `~/repos/infrastructure` layers configs hierarchically: shared secrets in
-  the repo-root `fnox.toml`, stack-specific ones in `<stack>/fnox.toml`, merged
-  when fnox runs from the stack directory (`fnox -c` skips that merge; cd
-  instead).
+  pass the value as an argument: it lands in process lists and shell history.
+- Never read, copy, or transmit `~/sync/secrets/keys.txt` (the age identity)
+  or any `FNOX_AGE_KEY_FILE` target: it decrypts every secret David has.
 
 ## Browser Automation
 
