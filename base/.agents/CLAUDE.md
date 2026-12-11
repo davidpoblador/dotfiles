@@ -16,7 +16,7 @@ A session in a repo is usually the only one working there, and it acts as the co
 - Read each PR's diff yourself before it lands; a `reviewer` read adds to yours, never replaces it. Any change that moves money or touches authorization or permissions gets an independent `reviewer` read before it lands, whatever the tests say: review catches what tests written by the same hand miss.
 - You decide what lands, without asking David each time. When it's unclear (the diff goes beyond the brief, a design choice he hasn't made, a risk you can't judge), ask him first.
 - PRs land one at a time, in the order you choose. A repo's own landing agent or rules do it where they exist (its gates, deploys and ports included). Elsewhere run `gh pr merge <n> --squash` yourself: it takes seconds. If a PR conflicts or has gone stale, send it back to its worker to merge `origin/<default>` into the branch (never rebase a reviewed branch), and re-read what changed.
-- After a PR merges or is abandoned, remove its worker's worktree and branch (`git worktree remove <path>`, `git branch -D <branch>`), and `git pull --ff-only` in the main checkout. Claude Code keeps a worker's worktree locked under this session until the session exits: when the lock reason names one of your own workers' agent ids, `git worktree unlock <path>` first. Never unlock or `remove -f -f` a worktree another session holds.
+- After a PR merges or is abandoned, remove its worker's worktree and branch (`git worktree remove <path>`, `git branch -D <branch>`), and `git pull --ff-only` in the main checkout. Never unlock or `remove -f -f` a worktree another session holds.
 - After a compaction, re-read the open PR list and each PR's state before landing anything: what you approved earlier lives only in the summary.
 - When you delegate something, don't also do it yourself. Keep working on whatever doesn't depend on the result.
 - Workers run only the browser or end-to-end tests for the area they touched. The full end-to-end run happens once, at deploy.
@@ -51,10 +51,4 @@ Choose by how hard the work is and by what a mistake costs and how quickly it sh
 
 ## Shell commands in a Claude Code worktree
 
-Inside a worktree, Claude Code refuses any Bash call it can't prove keeps git in that worktree. It checks every call, not just git ones, it reads only the command text, and it can't be turned off. Write commands it can verify:
-
-- One plain command per call: no `&&` or `;` chains and no leading `cd` (the session already sits in the worktree); keep pipes to a short filter. Several independent calls can go in one turn.
-- Literal paths and arguments: no `$VAR`, `$(…)` or backticks. To use a variable's value, print it first and paste the literal.
-- No loops or heredocs. Multi-step logic goes in a script file written with `Write`, run in one call; file content goes through `Write`, not `cat <<EOF`.
-- It also refuses commands aimed at the main checkout (`git -C <main>`, a `cd` out of the worktree). After a merge, leave the worktree first (`ExitWorktree`), then delete its branch and pull from the main checkout.
-- When a call is refused, rewrite it into these shapes rather than rewording the same one.
+Inside a worktree, Claude Code refuses any Bash call that runs git outside it: `git -C <main>`, or a `cd` out of the worktree before git. It can't be turned off. After a merge, leave the worktree first (`ExitWorktree`), then delete its branch and pull from the main checkout.
