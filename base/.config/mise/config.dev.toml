@@ -20,6 +20,7 @@ gcloud = "latest"
 # chrome-devtools CLI: DevTools on Helium on demand, one shared daemon; see TOOLS.md.
 "npm:chrome-devtools-mcp" = "latest"
 rust = "latest"
+sccache = "latest"
 mongosh = "latest"
 ty = "latest"
 ruff = "latest"
@@ -40,3 +41,12 @@ vhs = "latest"
 "go:golang.org/x/tools/gopls" = "latest"
 rust-analyzer = "latest"
 zig = "latest"
+
+[env]
+# Rust compiler cache, so a fresh agent worktree reuses compiled dependencies
+# instead of a cold build (Craftriver: about 5 min cold, 1.5 min warm). Here
+# rather than in ~/.cargo/config.toml so it travels with the sccache above:
+# only mise-activated shells get it, and apps without mise keep plain rustc.
+# The cap bounds the cache on near-full disks.
+RUSTC_WRAPPER = "sccache"
+SCCACHE_CACHE_SIZE = "10G"
