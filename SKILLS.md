@@ -189,10 +189,10 @@ npx skills add alltuner/skills --skill vacant  # one
 `vacant` and `selfmail`. The marketplace publishes only skills written here —
 it does not republish anyone else's.
 
-### alltuner/alltuner — 1 skill (private)
+### alltuner/meta — 1 skill (private)
 
 ```
-/plugin marketplace add alltuner/alltuner
+/plugin marketplace add alltuner/meta
 /plugin install brand@alltuner-presence
 ```
 
