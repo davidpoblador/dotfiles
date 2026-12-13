@@ -52,3 +52,5 @@ Choose by how hard the work is and by what a mistake costs and how quickly it sh
 ## Shell commands in a Claude Code worktree
 
 Inside a worktree, Claude Code refuses any Bash call that runs git outside it: `git -C <main>`, or a `cd` out of the worktree before git. It can't be turned off. After a merge, leave the worktree first (`ExitWorktree`), then delete its branch and pull from the main checkout.
+
+The rtk hook rewrites some git calls (`add`, `commit`, `status`), and the worktree guard then refuses them. Prefix the call with `command` (`command git commit ...`).

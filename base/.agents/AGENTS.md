@@ -133,6 +133,7 @@ Fix root causes, not symptoms: no workaround in place of understanding the bug, 
 
 - If a `justfile` exists, prefer invoking tasks through `just` for build, test, and lint
 - Read `.github/workflows` to understand how tests run; CI should behave the same locally
+- `gh run list --commit` matches only a full 40-character SHA. A short SHA returns an empty list and no error. Pass `git rev-parse HEAD`.
 
 ## Long-running operations
 
@@ -144,6 +145,7 @@ Fix root causes, not symptoms: no workaround in place of understanding the bug, 
 - Strict type hints everywhere: every function signature, every variable where it's not obvious
 - Use `uv` and `pyproject.toml`, with uv's managed environments (`uv sync`); no pip, poetry, or requirements.txt unless the project already uses them
 - Use `ruff` for formatting, linting and import sorting
+- Use `httpx2`, not `httpx`, in new projects (`uv add --dev httpx2` for test clients). It is Pydantic's maintained continuation, with the same API, and Starlette's TestClient prefers it.
 
 ## Secrets (fnox)
 
@@ -167,6 +169,8 @@ age-encrypted values stored inline in config files that are safe to commit.
   the project's `fnox.toml` resolves only from the global store: don't rely
   on it. Add it to the project (piped copy, below) or ask David to provision
   one.
+- Before you advise revoking a token, search every repo David owns for its
+  use. A token's name tells where it was created, not where it is used.
 - To use one key in several projects, copy it into each by piping, from the
   target repo: `(cd ~/repos/source && fnox get NAME) | fnox set NAME`. Never
   pass the value as an argument: it lands in process lists and shell history.

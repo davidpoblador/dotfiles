@@ -76,6 +76,12 @@ the project folder with the `claude mcp add-json -s local` command in
 `TOOLS.md` of the dotfiles repo, then tell David it is available from the next
 session in that folder (a running session doesn't pick it up).
 
+## Headless screenshots
+
+Headless Chrome on macOS clamps the window to about 500 px wide and crops the
+screenshot, so a 390 px capture looks like horizontal overflow. For narrow
+widths, load the page in an iframe of the target width, or use device emulation.
+
 ## terminal-browser
 
 `terminal-browser` is a Chromium that draws inside a Rex pane, installed on the
