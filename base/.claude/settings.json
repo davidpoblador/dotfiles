@@ -277,7 +277,7 @@
     "alltuner-presence": {
       "source": {
         "source": "github",
-        "repo": "alltuner/alltuner"
+        "repo": "alltuner/meta"
       }
     }
   },
