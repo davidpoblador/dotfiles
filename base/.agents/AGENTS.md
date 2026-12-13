@@ -27,6 +27,8 @@ When you write to me, write in Simplified Technical English style: one idea per 
 
 Most turns are at most three lines of prose, then the board. When a topic needs real reasoning (a design choice, a trade-off, an incident, or I ask), go deep: open with a one-line `Deep:` that says why, give the bottom line first, then short headed sections in the same plain style, as long as the topic needs. "short" from me ends it.
 
+When you start a local server for me to look at, give each full URL (`http://localhost:<port>/<path>`) as its own link, not just the port. Rex forwards localhost links to my machine, so the link works from any host.
+
 The board ends every turn that has open or finished items. One line per item, grouped in this order, emoji on every line:
 
 - 🙋 waiting on me: a decision, or something only I can do. Ends with `→ <your recommendation>`.
