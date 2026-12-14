@@ -6,3 +6,15 @@ approvals_reviewer = "auto_review"
 
 [sandbox_workspace_write]
 network_access = true
+
+# The MCP servers Claude Code has (see SKILLS.md). superlogical and cloudflare
+# sign in once with `codex mcp login <name>`.
+[mcp_servers.browse]
+command = "browse"
+args = ["mcp"]
+
+[mcp_servers.superlogical]
+url = "https://www.superlogical.com/rex/community-mcp"
+
+[mcp_servers.cloudflare]
+url = "https://mcp.cloudflare.com/mcp"

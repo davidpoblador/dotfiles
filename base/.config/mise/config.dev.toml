@@ -77,6 +77,8 @@ dirs = [".claude/skills"]
 [skills.dispatch]
 source = "path:~/repos/dotfiles/skills/dispatch"
 dirs = [".claude/skills"]
+[skills.land]
+source = "path:~/repos/dotfiles/skills/land"
 
 # Plugins that carry nothing but skills, so every agent takes them from here.
 [skills.frontend-design]
