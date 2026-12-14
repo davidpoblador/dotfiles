@@ -1,0 +1,17 @@
+#!/bin/bash
+# ABOUTME: Interactive daily upgrade: mise itself, mise tools and skills, brew
+# ABOUTME: formulae, and both cask groups (brew's own and the ones mise installed).
+
+set -eu
+
+# Update mise first, so the upgrades below run on the new release.
+mise self-update -y
+# From home, so only the global config's tools move, whatever the current
+# directory; a project's own pins stay with the project.
+mise -C ~ upgrade -y
+
+command -v brew >/dev/null 2>&1 || exit 0
+brew update
+brew upgrade --yes
+# brew cannot see the casks mise installed, so they need their own upgrade.
+mise -C ~/repos/dotfiles bootstrap packages upgrade -m brew-cask --yes
