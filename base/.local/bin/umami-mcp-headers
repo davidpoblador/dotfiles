@@ -4,5 +4,10 @@
 
 set -euo pipefail
 
+# Claude Code removes variables whose names look like credentials (*KEY*, *TOKEN*) from the
+# environment of a headersHelper declared in a repository's .mcp.json, so fnox would not find
+# the age identity that .zshenv points it at.
+export FNOX_AGE_KEY_FILE="${FNOX_AGE_KEY_FILE:-$HOME/sync/secrets/keys.txt}"
+
 key="$(cd "$HOME/repos/infrastructure" && fnox get UMAMI_MCP_API_KEY)"
 printf '{"Authorization": "Bearer %s"}\n' "$key"
