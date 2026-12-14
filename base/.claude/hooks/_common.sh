@@ -343,7 +343,7 @@ clean_stale_worktrees() {
 			"$dir"/*) ;;
 			*) continue ;;
 		esac
-		[ -d "$stale_dir" ] && [ -n "$stale_branch" ] || continue
+		[ -d "$stale_dir" ] || continue
 		stale_name="${stale_dir#"$dir"/}"
 		scanned=$((scanned + 1))
 
@@ -365,6 +365,25 @@ clean_stale_worktrees() {
 		should_clean=false
 		reason=""
 
+		# A detached HEAD (a worker that checked out a commit, not a branch)
+		# has nothing to push or merge: it is done once its HEAD is already in
+		# $base_ref and it is a day old. The checks before removal still keep
+		# it for a live session, a lock or uncommitted changes.
+		if [ -z "$stale_branch" ]; then
+			wt_created=$(branch_created_at "$stale_dir" HEAD)
+			age_hours=$(( ($(date +%s) - wt_created) / 3600 ))
+			if [ "$wt_created" -le 0 ]; then
+				log "⏭ Keeping detached worktree: $stale_name (unknown creation time)"
+			elif [ "$age_hours" -ge 24 ]; then
+				if git -C "$repo" merge-base --is-ancestor "$(git -C "$stale_dir" rev-parse HEAD)" "$base_ref" 2>/dev/null; then
+					should_clean=true
+					reason="detached at a commit already in $base_ref, ${age_hours}h old"
+				else
+					log "⏭ Keeping detached worktree: $stale_name (HEAD has commits not in $base_ref)"
+				fi
+			fi
+		fi
+
 		# Primary check, mirroring the targeted remove path: if the branch's
 		# work is already in $base_ref (squash/rebase merged) or a merged PR
 		# contains its local tip, it's safe to clean regardless of
@@ -375,7 +394,8 @@ clean_stale_worktrees() {
 		# unique_commits>0: branch_is_squash_merged_into reports a zero-commit
 		# branch as merged (empty `git cherry`), which would sweep a fresh
 		# worktree that has no work yet.
-		unique_commits=$(unique_commits_against "$repo" "$base_ref" "$stale_branch")
+		unique_commits=0
+		[ -n "$stale_branch" ] && unique_commits=$(unique_commits_against "$repo" "$base_ref" "$stale_branch")
 		if [ "$unique_commits" -gt 0 ]; then
 			if branch_is_squash_merged_into "$repo" "$base_ref" "$stale_branch"; then
 				should_clean=true
@@ -412,7 +432,7 @@ clean_stale_worktrees() {
 					fi
 				fi
 			fi
-		elif [ "$should_clean" != true ]; then
+		elif [ "$should_clean" != true ] && [ -n "$stale_branch" ]; then
 			# Never pushed. Only clean if it's old AND has no unique commits,
 			# so we never silently throw away in-progress local work. A 0
 			# timestamp means the creation time is unknown (no reflog); treat
