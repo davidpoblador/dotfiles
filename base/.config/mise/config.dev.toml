@@ -50,3 +50,70 @@ zig = "latest"
 # The cap bounds the cache on near-full disks.
 RUSTC_WRAPPER = "sccache"
 SCCACHE_CACHE_SIZE = "10G"
+
+# Agent skills, linked into ~/.agents/skills (Codex, pi, opencode, Gemini CLI)
+# and ~/.claude/skills (Claude Code). See SKILLS.md.
+[settings.skills]
+global_dirs = [".agents/skills", ".claude/skills"]
+prune = true
+auto_sync = true
+
+# Written here. dig, dig-context and dispatch drive `claude --bg`, so only
+# Claude Code gets them.
+[skills.ast-grep-rewrite]
+source = "path:~/repos/dotfiles/skills/ast-grep-rewrite"
+[skills.browser-automation]
+source = "path:~/repos/dotfiles/skills/browser-automation"
+[skills.dig]
+source = "path:~/repos/dotfiles/skills/dig"
+dirs = [".claude/skills"]
+[skills.dig-context]
+source = "path:~/repos/dotfiles/skills/dig-context"
+dirs = [".claude/skills"]
+[skills.dispatch]
+source = "path:~/repos/dotfiles/skills/dispatch"
+dirs = [".claude/skills"]
+
+# Plugins that carry nothing but skills, so every agent takes them from here.
+[skills.frontend-design]
+source = "github:anthropics/claude-plugins-official"
+path = "plugins/frontend-design/skills/frontend-design"
+[skills.vacant]
+source = "github:alltuner/skills"
+path = "skills/vacant"
+[skills.selfmail]
+source = "github:alltuner/skills"
+path = "skills/selfmail"
+# Private repos, fetched over SSH like the alltuner CLI in bootstrap.
+[skills.reference]
+source = "git::ssh://git@github.com/alltuner/reference.git"
+path = "plugin/skills/*"
+[skills.fleet]
+source = "git::ssh://git@github.com/alltuner/infrastructure.git"
+path = "plugin/skills/*"
+[skills.brand]
+source = "git::ssh://git@github.com/alltuner/meta.git"
+path = "plugin/skills/*"
+[skills.oss]
+source = "git::ssh://git@github.com/alltuner/oss.git"
+path = "plugin/skills/*"
+
+# Skills of plugins Claude Code keeps for their MCP server, language server or
+# hooks. Claude Code loads these from the plugin, so only the other agents get
+# them from here.
+[skills.cloudflare]
+source = "github:cloudflare/skills"
+path = "skills/*"
+dirs = [".agents/skills"]
+[skills.astral]
+source = "github:astral-sh/claude-code-plugins"
+path = "plugins/astral/skills/*"
+dirs = [".agents/skills"]
+[skills.impeccable]
+source = "github:pbakaus/impeccable"
+path = "plugin/skills/*"
+dirs = [".agents/skills"]
+[skills.i-have-adhd]
+source = "github:ayghri/i-have-adhd"
+path = "skills/*"
+dirs = [".agents/skills"]

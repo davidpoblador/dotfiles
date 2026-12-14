@@ -154,13 +154,12 @@ history needed no rekey.
 
 ## Agent skills
 
-Skills currently arrive as Claude Code **plugins**, declared in
-`base/.claude/settings.json`, and `skills-mirror` republishes them to
-`~/.agents/skills` where Codex, Gemini CLI, opencode and pi read them.
-
-Every publisher blesses a different install path, and the official marketplace
-is not publicly cloneable, so the inventory and the correct command per source
-live in [SKILLS.md](SKILLS.md).
+`[skills]` in `base/.config/mise/config.dev.toml` declares every agent skill:
+the ones written here (`skills/`) and the ones fetched from GitHub. mise links
+them into `~/.claude/skills` for Claude Code and `~/.agents/skills` for Codex,
+Gemini CLI, opencode and pi. Plugins in `base/.claude/settings.json` remain
+only where Claude Code needs more than a skill: an MCP server, a language
+server or hooks. The inventory is in [SKILLS.md](SKILLS.md).
 
 ## Profiles
 

@@ -13,7 +13,7 @@
   },
   "permissions": {
     "allow": [
-      "Skill(frontend-design:frontend-design)",
+      "Skill(frontend-design)",
       "Bash(cf dns records:*)",
       "Bash(djlint:*)",
       "Bash(docker build:*)",
@@ -208,20 +208,13 @@
     "gopls-lsp@claude-plugins-official": true,
     "clangd-lsp@claude-plugins-official": false,
     "swift-lsp@claude-plugins-official": true,
-    "frontend-design@claude-plugins-official": true,
     "feature-dev@claude-plugins-official": false,
     "ast-grep@ast-grep-marketplace": false,
     "cloudflare@cloudflare": true,
     "figma@claude-plugins-official": false,
     "impeccable@impeccable": true,
     "resend@resend-skills": false,
-    "vacant@alltuner": true,
-    "selfmail@alltuner": true,
-    "reference@alltuner-reference": true,
-    "fleet@alltuner-infrastructure": true,
-    "i-have-adhd@i-have-adhd": true,
-    "brand@alltuner-presence": true,
-    "oss@alltuner-oss": true
+    "i-have-adhd@i-have-adhd": true
   },
   "extraKnownMarketplaces": {
     "astral-sh": {
@@ -229,34 +222,6 @@
         "source": "github",
         "repo": "astral-sh/claude-code-plugins"
       }
-    },
-    "alltuner": {
-      "source": {
-        "source": "github",
-        "repo": "alltuner/skills"
-      }
-    },
-    "alltuner-reference": {
-      "source": {
-        "source": "github",
-        "repo": "alltuner/reference",
-        "sparsePaths": [
-          ".claude-plugin",
-          "plugin"
-        ]
-      },
-      "autoUpdate": true
-    },
-    "alltuner-infrastructure": {
-      "source": {
-        "source": "github",
-        "repo": "alltuner/infrastructure",
-        "sparsePaths": [
-          ".claude-plugin",
-          "plugin"
-        ]
-      },
-      "autoUpdate": true
     },
     "ast-grep-marketplace": {
       "source": {
@@ -286,18 +251,6 @@
       "source": {
         "source": "github",
         "repo": "resend/resend-skills"
-      }
-    },
-    "alltuner-presence": {
-      "source": {
-        "source": "github",
-        "repo": "alltuner/meta"
-      }
-    },
-    "alltuner-oss": {
-      "source": {
-        "source": "github",
-        "repo": "alltuner/oss"
       }
     }
   },

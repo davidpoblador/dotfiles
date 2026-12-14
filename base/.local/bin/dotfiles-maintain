@@ -47,10 +47,3 @@ if [ -d "$HOME/.antidote" ] && stale antidote_last_update 10020; then
     zsh -c 'fpath=(~/.antidote/functions $fpath); autoload -Uz antidote; antidote update -q' >/dev/null 2>&1 &&
     touch "$HOME/.zsh_plugins.txt" "$CACHE_DIR/antidote_last_update"
 fi
-
-# Keep the cross-agent skills mirror in sync with plugin updates
-if [ -x "$HOME/.local/bin/skills-mirror" ]; then
-  "$HOME/.local/bin/skills-mirror"
-else
-  echo "skills-mirror not installed, skipping"
-fi
