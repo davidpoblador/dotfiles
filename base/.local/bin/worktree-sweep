@@ -1,26 +1,23 @@
 #!/bin/bash
-# ABOUTME: Removes merged or abandoned Claude worktrees under ~/repos/[<group>/]<repo>/.claude/worktrees,
-# ABOUTME: keeping any with unpushed work, uncommitted changes or a live session. Run by hand.
+# ABOUTME: Removes merged worktrees and branches in every repo under ~/repos/[<group>/]<repo>
+# ABOUTME: with worktrunk's `wt step prune`. Run by hand or by agents after a merge.
 #
-# HOOK_DRY_RUN=1 logs what it would remove without touching anything. The log
-# is /tmp/worktree-hooks-<date>.log.
+# prune removes a worktree or branch only when its content is already in the
+# default branch, and skips locked worktrees (Claude locks the ones its live
+# sessions use), dirty ones and anything younger than a day. Lock a worktree
+# that must stay: git worktree lock --reason "<why>" <path>.
+#
+# --dry-run lists what would go without touching anything.
 
 set -u
 PATH="$HOME/.local/bin:$HOME/.local/share/mise/shims:/opt/homebrew/bin:/usr/local/bin:$PATH"
 
-# The helpers live beside this script in the dotfiles repo (base/.claude/hooks);
-# resolve the symlink ~/.local/bin points through to find them.
-here=$(dirname "$(readlink -f "$0")")
-# shellcheck source=../../.claude/hooks/_common.sh
-source "$here/../../.claude/hooks/_common.sh"
-
-setup_logging "[sweep]"
-echo "" >> "$LOGFILE"
-if is_dry_run; then
-	log "--- worktree sweep (dry run) ---"
-else
-	log "--- worktree sweep ---"
-fi
+dry_run=()
+case "${1:-}" in
+	--dry-run) dry_run=(--dry-run) ;;
+	"") ;;
+	*) echo "usage: worktree-sweep [--dry-run]" >&2; exit 2 ;;
+esac
 
 # Main checkouts at ~/repos/<repo> and ~/repos/<group>/<repo>. Only a .git
 # directory marks a main checkout (a worktree has a .git file), the glob skips
@@ -31,19 +28,9 @@ for repo in "$HOME"/repos/*/ "$HOME"/repos/*/*/; do
 		*/node_modules) continue ;;
 	esac
 	[ -d "$repo/.git" ] || continue
-	[ -d "$repo/.claude/worktrees" ] || continue
-	name="${repo#"$HOME"/repos/}"
 	git -C "$repo" rev-parse --verify --quiet HEAD >/dev/null 2>&1 || continue
-	default=$(detect_default_branch "$repo")
-	if [ -z "$default" ]; then
-		log "⏭ $name: no default branch, skipped"
-		continue
-	fi
-	# Measure against origin's tip: the main checkout's own branch may lag.
-	base="$default"
-	if git -C "$repo" show-ref --verify --quiet "refs/remotes/origin/$default"; then
-		base="origin/$default"
-	fi
-	log "repo $name (against $base)"
-	clean_stale_worktrees "$repo" "$base"
+	echo "== ${repo#"$HOME"/repos/}"
+	# prune measures against origin's default branch too, so refresh it.
+	git -C "$repo" remote get-url origin >/dev/null 2>&1 && git -C "$repo" fetch --quiet origin
+	wt -C "$repo" step prune --foreground ${dry_run[@]+"${dry_run[@]}"}
 done
