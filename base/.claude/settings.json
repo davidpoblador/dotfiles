@@ -1,4 +1,5 @@
 {
+  "syncClaudeAiPlugins": false,
   "env": {
     "ENABLE_LSP_TOOL": "1",
     "CLAUDE_CODE_ENABLE_CFC": "0",
@@ -21,7 +22,7 @@
       "Bash(gh issue create:*)",
       "Bash(gh issue edit:*)",
       "Bash(gh pr create:*)",
-    "Bash(gh pr merge:*)",
+      "Bash(gh pr merge:*)",
       "Bash(gh release delete:*)",
       "Bash(gh release delete-asset:*)",
       "Bash(git add:*)",
@@ -98,14 +99,26 @@
       "WebSearch"
     ],
     "deny": [],
-    "defaultMode": "auto",
     "ask": [
       "Agent(model:fable)",
       "Agent(subagent_type:architect)"
-    ]
+    ],
+    "defaultMode": "auto"
   },
   "model": "opus[1m]",
   "enableAllProjectMcpServers": true,
+  "skillOverrides": {
+    "anthropic-skills:docs": "off",
+    "anthropic-skills:morning": "off",
+    "anthropic-skills:import-memory": "off",
+    "anthropic-skills:built-in-browser": "off",
+    "anthropic-skills:deep-research": "off",
+    "anthropic-skills:pptx": "name-only",
+    "anthropic-skills:docx": "name-only",
+    "anthropic-skills:xlsx": "name-only",
+    "anthropic-skills:pdf": "name-only",
+    "anthropic-skills:skill-creator": "name-only"
+  },
   "deniedMcpServers": [
     {
       "serverName": "claude.ai Slack"
@@ -289,43 +302,6 @@
     }
   },
   "alwaysThinkingEnabled": true,
-  "autoCompactWindow": 500000,
-  "advisorModel": "opus",
-  "askUserQuestionTimeout": "5m",
-  "pluginConfigs": {
-    "cc-plugin-agents-md@builtin": {
-      "options": {
-        "instructionFiles": "claude-md-or-agents-md"
-      }
-    }
-  },
-  "tui": "default",
-  "syncClaudeAiPlugins": false,
-  "skillOverrides": {
-    "anthropic-skills:docs": "off",
-    "anthropic-skills:morning": "off",
-    "anthropic-skills:import-memory": "off",
-    "anthropic-skills:built-in-browser": "off",
-    "anthropic-skills:deep-research": "off",
-    "anthropic-skills:pptx": "name-only",
-    "anthropic-skills:docx": "name-only",
-    "anthropic-skills:xlsx": "name-only",
-    "anthropic-skills:pdf": "name-only",
-    "anthropic-skills:skill-creator": "name-only"
-  },
-  "voice": {
-    "enabled": true,
-    "mode": "tap"
-  },
-  "showThinkingSummaries": true,
-  "skipDangerousModePermissionPrompt": true,
-  "skipWorkflowUsageWarning": true,
-  "theme": "dark",
-  "switchModelsOnFlag": false,
-  "remoteControlAtStartup": true,
-  "inputNeededNotifEnabled": true,
-  "agentPushNotifEnabled": true,
-  "skipAutoPermissionPrompt": true,
   "modelSettings": {
     "claude-opus-5-5": {
       "autoCompactWindow": "auto"
@@ -357,5 +333,30 @@
     "claude-opus-4-7": {
       "autoCompactWindow": "auto"
     }
-  }
+  },
+  "autoCompactWindow": 500000,
+  "advisorModel": "opus",
+  "askUserQuestionTimeout": "5m",
+  "pluginConfigs": {
+    "cc-plugin-agents-md@builtin": {
+      "options": {
+        "instructionFiles": "claude-md-or-agents-md"
+      }
+    }
+  },
+  "tui": "default",
+  "voice": {
+    "enabled": true,
+    "mode": "tap"
+  },
+  "showThinkingSummaries": true,
+  "skipDangerousModePermissionPrompt": true,
+  "skipWorkflowUsageWarning": true,
+  "theme": "dark",
+  "switchModelsOnFlag": false,
+  "remoteControlAtStartup": true,
+  "inputNeededNotifEnabled": true,
+  "agentPushNotifEnabled": true,
+  "skipAutoPermissionPrompt": true,
+  "voiceEnabled": true
 }
