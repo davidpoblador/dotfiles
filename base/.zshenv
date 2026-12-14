@@ -30,6 +30,10 @@ export EXPOSE_CONFIG="$HOME/sync/secrets/expose.env"
 # so a tracked opt-out there gets flipped back on.
 export WRANGLER_SEND_METRICS=false
 
+# Python bytecode goes to one tree instead of a __pycache__ beside every
+# source file, so repos and agent worktrees stay free of them.
+export PYTHONPYCACHEPREFIX="$HOME/.cache/pycache"
+
 # Opt out of terminal-browser usage and crash telemetry. Here, not in .zshrc:
 # it opens its split panes through `rex split`, which only gets the login
 # environment.
