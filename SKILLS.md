@@ -20,11 +20,13 @@ and pi discover it natively, so a skill placed there needs no per-agent step:
 | Gemini CLI | `~/.agents/skills` (alias for `~/.gemini/skills`) |
 | opencode | `~/.agents/skills` |
 | pi | `~/.agents/skills` |
-| Claude Code | its own plugin cache — never `~/.agents/skills` |
+| Claude Code | `~/.claude/skills` and its plugin cache — never `~/.agents/skills` |
 
-Claude Code is the exception: it loads plugins directly. A skill can be given
-to it through `~/.claude/skills/`, but **only if no plugin already provides it**
-— otherwise it loads twice and burns context in every session.
+mise fills both directories from `[skills]` in
+`base/.config/mise/config.dev.toml` (dev machines only). A skill goes to
+`~/.claude/skills` **only if no plugin already provides it**, otherwise Claude
+Code loads it twice and burns context in every session. A `dirs` list on an
+entry decides which of the two directories it reaches.
 
 ### Synced from claude.ai
 
@@ -32,7 +34,7 @@ A session signed in with claude.ai also loads what's turned on for the
 account. Its skills land in `~/.claude/skills/synced/`, listed as
 `anthropic-skills:<name>` (some are always on, such as `pdf` and `xlsx`), and
 its plugins as `<name>@synced`. Neither goes through `enabledPlugins`, and
-`skills-mirror` passes neither to Codex or pi.
+mise passes neither to the other agents.
 
 - **Skills** ignore plugin toggles; `skillOverrides` in
   `base/.claude/settings.json` turns off the ones that are claude.ai-only or
@@ -50,15 +52,29 @@ Background: digs `claude-ai-plugins`.
 
 ## What is installed
 
-All of it currently arrives as Claude Code plugins, declared in
-`base/.claude/settings.json`.
+Two sources:
+
+- **`[skills]` in `base/.config/mise/config.dev.toml`**, for every skill that
+  is only a skill: the ones written here and the ones from plugins that ship
+  nothing else (frontend-design, alltuner's vacant, selfmail, reference, fleet,
+  brand and oss). Each entry is pinned to the commit it was fetched at;
+  `mise upgrade` (run by `bubu` and the maintenance job) moves it on. New
+  commits wait out mise's one-day release-age hold like tool releases do;
+  `bubu --now` takes them at once.
+- **Claude Code plugins in `base/.claude/settings.json`**, where Claude Code
+  needs more than the skill: an MCP server (cloudflare), a language server
+  (astral), an agent or hooks (impeccable, i-have-adhd). Their skills reach the
+  other agents through `[skills]` entries limited to `~/.agents/skills`.
+
+A tool installed with mise's `packslip:` backend can ship its own skill (fnox
+does); `mise skills sync` links those too.
 
 `ast-grep`, `feature-dev`, `figma`, `resend`, and the `clangd` and
 `typescript` LSP plugins are installed but set to `false` in `enabledPlugins`.
 An enabled plugin lists its skills and MCP instructions in every request, and
 these are unused in most repos (digs `agent-session-friction`; `/doctor` on
 2026-11-18: figma alone was about 1.8k tokens a session for one use ever).
-`skills-mirror` skips them too, so Codex and pi don't see them.
+`[skills]` doesn't declare them either, so the other agents don't see them.
 
 Turn one on for one repo only, with `true` in that repo's settings (project
 settings beat user settings), then start a new session there. Use the
@@ -81,15 +97,16 @@ public `anthropics/claude-plugins-official` repo. Install from it only: the
 older `claude-code-plugins` marketplace (`anthropics/claude-code`) carries
 stale copies of the same plugins, and installing both loads them twice.
 
-Installed: `frontend-design`, `feature-dev`, `figma`, and the `clangd`,
-`gopls`, `rust-analyzer`, `swift` and `typescript` LSP plugins.
+Installed: `feature-dev`, `figma`, and the `clangd`, `gopls`,
+`rust-analyzer`, `swift` and `typescript` LSP plugins. `frontend-design` is
+only a skill, so it comes from `[skills]` (path
+`plugins/frontend-design/skills/frontend-design` in that repo).
 
 `commit-commands` is not installed: `/land` covers its commit-push-PR flow and
 also merges and returns to main, and its `/clean_gone` deletes branches without
 checking them for unpushed commits first.
 
 ```
-/plugin install frontend-design@claude-plugins-official
 /plugin install feature-dev@claude-plugins-official
 /plugin install figma@claude-plugins-official
 ```
@@ -104,25 +121,19 @@ server.
 Install them at user scope only. A project-scope install is recorded against
 that project's path and outlives it when the directory is deleted.
 
-### cloudflare/skills — 11 skills
+### cloudflare/skills
 
-Four documented methods, none marked preferred. For Claude Code:
+Four documented methods, none marked preferred. For Claude Code, the plugin,
+because it also carries an MCP server:
 
 ```
 /plugin marketplace add cloudflare/skills
 /plugin install cloudflare@cloudflare
 ```
 
-For any other agent:
-
-```bash
-npx skills add https://github.com/cloudflare/skills
-```
-
-Ships commands and an MCP server alongside the skills: `agents-sdk`,
-`cloudflare`, `cloudflare-email-service`, `cloudflare-one`,
-`cloudflare-one-migrations`, `durable-objects`, `sandbox-sdk`,
-`turnstile-spin`, `web-perf`, `workers-best-practices`, `wrangler`.
+The other agents get the skills from `[skills.cloudflare]` (`path =
+"skills/*"`, linked into `~/.agents/skills` only), which follows the repo's
+default branch rather than the plugin's release.
 
 ### resend/resend-skills — 5 skills
 
@@ -150,7 +161,7 @@ patterns it needs. The plugin is off (see above): it went unused, and
 
 ### astral-sh/claude-code-plugins — 3 skills
 
-Claude Code only; no CLI path is documented.
+Claude Code plugin; the other agents get its skills from `[skills.astral]`.
 
 ```
 /plugin marketplace add astral-sh/claude-code-plugins
@@ -177,36 +188,27 @@ npx impeccable install     # update with: npx impeccable update
 `npx skills add pbakaus/impeccable` also works but its docs call that "one
 shared build for all harnesses rather than the one compiled for yours". The
 Claude marketplace (`/plugin marketplace add pbakaus/impeccable`) is a third
-option. Ships an agent alongside the skill.
+option, and the one used here, because it ships an agent and hooks alongside
+the skill. The other agents get the skill from `[skills.impeccable]`.
 
-### alltuner/skills — 2 skills
+### alltuner — skills only
 
-```bash
-npx skills add alltuner/skills                 # both
-npx skills add alltuner/skills --skill vacant  # one
-```
+All from `[skills]`, linked for every agent:
 
-`vacant` and `selfmail`. The marketplace publishes only skills written here —
-it does not republish anyone else's.
+| Entry | Repo | Skills |
+|---|---|---|
+| `vacant`, `selfmail` | `alltuner/skills` (public) | `vacant`, `selfmail` |
+| `reference` | `alltuner/reference` | `new-project`, `update-project` |
+| `fleet` | `alltuner/infrastructure` | `deploy-app` |
+| `brand` | `alltuner/meta` | `identity`: a reference project's name, owner, footer, profiles and mark, from `projects.yaml` |
+| `oss` | `alltuner/oss` | `oss-docs` |
 
-### alltuner/meta — 1 skill (private)
-
-```
-/plugin marketplace add alltuner/meta
-/plugin install brand@alltuner-presence
-```
-
-`brand:identity`: what a project built on alltuner/reference is told about its
-name, owner, footer, profiles and mark, read from the presence repo's
-`projects.yaml`. The marketplace is named `alltuner-presence` because `alltuner`
-is the public skills marketplace above. The repo is private; the marketplace is
-cloned with your GitHub credentials and published nowhere else. Its sibling is the fleet's
-deploy skill, from the infrastructure repo:
-
-```
-/plugin marketplace add alltuner/infrastructure
-/plugin install fleet@alltuner-infrastructure
-```
+The last four repos are private, so their entries use `git::ssh://` sources and
+fetch with the SSH access bootstrap already needs. Each repo also publishes the
+same skills as a Claude Code plugin for people who don't use this setup; as
+skills here they lose the plugin prefix (`new-project`, not
+`reference:new-project`). If one of those plugins grows hooks or an MCP
+server, it moves back to `enabledPlugins` like cloudflare.
 
 ### ayghri/i-have-adhd — 1 skill
 
@@ -225,16 +227,16 @@ session, but only when the opt-in flag `~/.claude/.i-have-adhd-always` exists.
 The flag is not created here; without it the hook exits immediately.
 
 The upstream also publishes Codex, Gemini, opencode and Cursor builds, but
-`skills-mirror` already links the plugin's `SKILL.md` into `~/.agents/skills`,
+`[skills.i-have-adhd]` already links its `SKILL.md` into `~/.agents/skills`,
 so installing one of those on top would load the skill twice.
 
 ## Written here, deployed by this repo
 
-Personal workflow skills, kept in `base/.claude/skills/<name>/SKILL.md` and
-symlinked into `~/.claude/skills/` by `mise dotfiles apply` like any other
-dotfile. Nothing to install: they are live on every machine this repo
-converges. They are Claude Code only (the dispatch skills drive `claude --bg`):
-`skills-mirror` publishes plugin skills to `~/.agents/skills`, not these.
+Personal workflow skills, kept in `skills/<name>/SKILL.md` at the repo root
+and declared as `path:` entries in `[skills]`, one per skill (a `path:` source
+takes no `*`). The links point at the checkout, so an edit is live at once.
+`dispatch`, `dig` and `dig-context` drive `claude --bg`, so their entries set
+`dirs = [".claude/skills"]`; the other two reach every agent.
 
 | Skill | Does |
 |---|---|
@@ -260,8 +262,8 @@ time writing down only what would otherwise be lost.
 terminal-browser links its own agent skill, outside this repo. `mise bootstrap`
 records `yes` in `~/.local/state/terminal-browser/skills-choice` and runs
 `terminal-browser setup`, which symlinks the skill into `~/.claude/skills`,
-`~/.agents/skills` and the other agents' skill dirs. skills-mirror leaves those
-links alone. Browse on Helium stays the agents' browser for driving pages.
+`~/.agents/skills` and the other agents' skill dirs. mise's prune removes only
+links it made, so it leaves those alone. Browse on Helium stays the agents' browser for driving pages.
 
 ## Documented, not installed by default
 
@@ -283,23 +285,18 @@ re-host.
 
 ## Adding a skill
 
-Prefer the publisher's blessed path from the table above. Failing that, the
-[skills CLI](https://github.com/vercel-labs/skills) is the general mechanism:
+Add an entry to `[skills]` in `base/.config/mise/config.dev.toml` (`source`,
+`path`, and `dirs` when only some agents should get it), then:
 
 ```bash
-npx skills add <owner>/<repo> --global          # canonical copy in ~/.agents/skills
-npx skills add <owner>/<repo> --global --skill <name>
+mise install
+mise skills sync --global
 ```
 
-It reads `.claude-plugin/marketplace.json` and `plugin.json`, so it can consume
-Claude marketplaces — but only where the repository is publicly cloneable.
-
-**Do not pass `--agent` targeting Claude Code for a skill a plugin already
-provides.** That writes `~/.claude/skills/` and causes double-loading.
-
-`~/.agents/.skill-lock.json` records CLI-installed skills. `experimental_install`
-restores from a lockfile, but is project-scoped only — there is no global
-restore, so a new machine needs the install commands re-run.
+A plugin that is only skills goes there too, not in `enabledPlugins`. One that
+also ships an MCP server, a language server, an agent or hooks stays a plugin,
+with a `[skills]` entry limited to `dirs = [".agents/skills"]` for the other
+agents. A skill wanted in one project only goes in that project's `mise.toml`.
 
 ## Removing a skill
 
@@ -307,12 +304,13 @@ restore, so a new machine needs the install commands re-run.
   Code. Deleting the line doesn't disable it: a plugin with no entry falls back
   to its own `defaultEnabled`. A plugin is all-or-nothing; its MCP server,
   commands and agents go with it.
-- CLI-installed: `npx skills@latest remove <name> --global`
+- Declared in `[skills]`: delete the entry; the next sync removes the link
+  (`prune = true`).
 
 ## Checking what an agent sees
 
 ```bash
-ls ~/.agents/skills
+mise skills ls
+ls ~/.agents/skills ~/.claude/skills
 codex exec "list the skills you can see"
-npx skills@latest list --global
 ```

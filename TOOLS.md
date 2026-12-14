@@ -413,7 +413,7 @@ It exists because of four things that are not obvious:
 | `/dig-context <topic>` | The question only makes sense given what that session has been doing: what was tried, what broke, what was ruled out | as long as writing it down takes |
 | `/dispatch [repo\|path] <task>` | Anything that is not a dig. Defaults to the directory the calling session is in; a bare name resolves under `~/repos` | two tool calls |
 
-The three skills live in `base/.claude/skills/`; SKILLS.md carries the rule they
+The three skills live in `skills/`; SKILLS.md carries the rule they
 share about which context is worth handing over and which the dispatched session
 should go and read for itself.
 
