@@ -43,7 +43,7 @@ rust-analyzer = "latest"
 # Worktree cleanup for worktree-sweep (`wt step prune`). Pinned: it is 0.x and
 # releases often, so a bump is a reviewed change. Its skill teaches `wt switch`
 # and `wt merge`, which bypass our PR flow, so agents don't get it.
-worktrunk = { version = "0.84", skills = false }
+worktrunk = { version = "0.85.1", skills = false }
 zig = "latest"
 
 [env]
