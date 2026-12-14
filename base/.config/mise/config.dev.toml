@@ -40,6 +40,10 @@ vhs = "latest"
 "github:alltuner/mise-completions-sync" = "latest"
 "go:golang.org/x/tools/gopls" = "latest"
 rust-analyzer = "latest"
+# Worktree cleanup for worktree-sweep (`wt step prune`). Pinned: it is 0.x and
+# releases often, so a bump is a reviewed change. Its skill teaches `wt switch`
+# and `wt merge`, which bypass our PR flow, so agents don't get it.
+worktrunk = { version = "0.84", skills = false }
 zig = "latest"
 
 [env]
