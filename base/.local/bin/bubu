@@ -4,11 +4,20 @@
 
 set -eu
 
+# mise holds back releases younger than a day. `bubu --now` takes them anyway,
+# for an urgent fix.
+age=()
+case "${1:-}" in
+  --now) age=(--minimum-release-age 0s) ;;
+  "") ;;
+  *) echo "usage: bubu [--now]" >&2; exit 2 ;;
+esac
+
 # Update mise first, so the upgrades below run on the new release.
-mise self-update -y
+mise self-update -y ${age[@]+"${age[@]}"}
 # From home, so only the global config's tools move, whatever the current
 # directory; a project's own pins stay with the project.
-mise -C ~ upgrade -y
+mise -C ~ upgrade -y ${age[@]+"${age[@]}"}
 
 command -v brew >/dev/null 2>&1 || exit 0
 brew update
