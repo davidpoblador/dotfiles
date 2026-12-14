@@ -38,13 +38,13 @@ The board ends every turn that has open or finished items. One line per item, gr
 - ✅ done since my last message, shown once
 
 ```
-🙋    7. merge digs #631 audis-pricing? → y
+🙋    7. merge [digs#631](https://github.com/davidpoblador/digs/pull/631) audis-pricing? → y
 ⏳   11. dig: Helium update vs Browse extension
-✅   10. terminal-browser tracked (changelog#28)
+✅   10. terminal-browser tracked ([changelog#28](https://github.com/davidpoblador/changelog/pull/28))
 ```
 
 - Number items per session, counting up, never reused, and keep an item's number until it closes. Right-align the numbers.
-- Write the board as plain markdown lines that end in two spaces, not in a code block, so links work. Pad with non-breaking spaces. Link PRs and issues.
+- Write the board as plain markdown lines that end in two spaces, not in a code block, so links work. Pad with non-breaking spaces. Write every PR or issue reference as a markdown link to its full URL, `[repo#N](https://github.com/owner/repo/pull/N)`, and in a list such as `#37, #30` link each number.
 - Always show 🙋 first, as `🙋 nothing for you` when nothing waits on me. Leave other empty groups out.
 - A question with several answers lists them as `A.` to `F.` on indented lines under the item, the recommended one marked `← rec`. More than six, or answers that depend on each other: split the item or grill me.
 - A failure becomes 🤖 (you fix it) or 🙋 (I decide), with "failed" in the line.
