@@ -236,10 +236,11 @@ Personal workflow skills, kept in `skills/<name>/SKILL.md` at the repo root
 and declared as `path:` entries in `[skills]`, one per skill (a `path:` source
 takes no `*`). The links point at the checkout, so an edit is live at once.
 `dispatch`, `dig` and `dig-context` drive `claude --bg`, so their entries set
-`dirs = [".claude/skills"]`; the other two reach every agent.
+`dirs = [".claude/skills"]`; the others reach every agent.
 
 | Skill | Does |
 |---|---|
+| `land` | Commit, push, open a PR, squash-merge it and return to an updated main checkout: what "ship it" means. Claude Code offers it as `/land`; Codex and pi read it as a skill |
 | `dispatch` | Hands a piece of work to a detached background session homed in a chosen directory, so it runs outside the calling session's context |
 | `dig` | Starts an investigation in the research workbench at `~/repos/digs` as a background session. Declines to fire when the session is already inside that repo, where the repo's own instructions take over |
 | `dig-context` | The same, for a question that only makes sense given the conversation it came out of: writes that history to a `context.md` the session reads, copies into the dig and cites |
