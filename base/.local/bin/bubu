@@ -15,16 +15,23 @@ case "${1:-}" in
   *) echo "usage: bubu [--now]" >&2; exit 2 ;;
 esac
 
-# Update mise first, so the upgrades below run on the new release.
-mise self-update -y "${now[@]}"
+# Update mise first, so the upgrades below run on the new release. A release
+# can be listed minutes before its download is ready; then the run goes on with
+# the current mise and exits non-zero at the end.
+failed=0
+if ! mise self-update -y "${now[@]}"; then
+  echo "bubu: mise self-update failed; continuing with $(mise --version)" >&2
+  failed=1
+fi
 # From home, so only the global config's tools move, whatever the current
 # directory; a project's own pins stay with the project. Claude Code goes on
 # its own first, so a failure in another tool's upgrade cannot hold it back.
 mise -C ~ upgrade -y "${now[@]}" claude
 mise -C ~ upgrade -y ${age[@]+"${age[@]}"}
 
-command -v brew >/dev/null 2>&1 || exit 0
+command -v brew >/dev/null 2>&1 || exit "$failed"
 brew update
 brew upgrade --yes
 # brew cannot see the casks mise installed, so they need their own upgrade.
 mise -C ~/repos/dotfiles bootstrap packages upgrade -m brew-cask --yes
+exit "$failed"
