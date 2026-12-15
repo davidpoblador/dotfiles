@@ -353,7 +353,7 @@ All plugins except zsh-defer are lazy-loaded with `kind:defer`.
 | `dfb` | `mise bootstrap --yes --skip-dirty` (full converge) |
 | `dfa` | `mise dotfiles apply` (repo-scoped) |
 | `dfc` | `cd ~/repos/dotfiles` |
-| `bubu` | `mise self-update`, `mise upgrade` (global tools), `brew update && brew upgrade`, then `mise bootstrap packages upgrade -m brew-cask` for the casks mise owns; `bubu --now` skips mise's one-day release-age hold for an urgent fix |
+| `bubu` | `mise self-update` and `mise upgrade claude` (both skip the one-day release-age hold), `mise upgrade` (global tools), `brew update && brew upgrade`, then `mise bootstrap packages upgrade -m brew-cask` for the casks mise owns; `bubu --now` makes the other tools skip it too, for an urgent fix |
 | `apu` | `sudo apt update` (Linux) |
 | `apg` | `sudo apt upgrade` (Linux) |
 
