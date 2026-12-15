@@ -46,7 +46,7 @@ Choose by how hard the work is and by what a mistake costs and how quickly it sh
 
 ## Memory
 
-- When David corrects your approach, save it as a feedback memory before the conversation ends.
+- When David corrects your approach, save the correction where it belongs before the conversation ends: how he likes to work as a feedback memory, a fact or rule about the project in its repo (see Project knowledge in AGENTS.md).
 - Later sessions see only the one-line index entry in `MEMORY.md`; they rarely open the memory file itself. Make that line state the rule to follow (what to do or avoid), not just the topic, and keep it to one line.
 
 ## Shell commands in a Claude Code worktree

@@ -83,7 +83,7 @@ When asked to do something, just do it, including the obvious follow-up actions 
 - Reduce duplication in the code you touch.
 - Get David's approval before adding any backward compatibility.
 - Leave whitespace that doesn't affect execution or output alone, unless a formatting tool changes it.
-- Fix broken things in the code you're working on, and clean up dead code, unused parameters and code smells there too. For problems unrelated to the current task, save a memory entry instead of derailing.
+- Fix broken things in the code you're working on, and clean up dead code, unused parameters and code smells there too. For problems unrelated to the current task, open an issue in David's own repos (a memory entry where there is no remote) instead of derailing.
 - A change that repeats across many sites (a rename, a call-signature change, removing every use of something) is one ast-grep rewrite, not a series of per-file sed, perl or Edit calls. The `ast-grep-rewrite` skill has the recipes. Review the `git diff`, then run the formatter and the type checker.
 - After deleting or renaming modules, run the project's type checker over the whole repo before grepping for leftovers: its unresolved imports are the complete list of broken imports. Grep only for what it can't see: template includes, strings and docs.
 
@@ -207,3 +207,9 @@ and `/Applications/Helium.app`; the agent host has neither.
   list; widening one needs David's OK.
 - On the agent host, "no relay is running" means stop and report; never
   `browse serve` or `browse restart` there.
+
+## Project knowledge
+
+- Agent memory stays on one machine and one agent. When a fact or rule would help whoever works on the project next, put it in the repo, in the PR whose work taught it: a rule in the project's AGENTS.md, a fact or decision in the doc for its topic, a bug or an idea as an issue. Keep in memory only David's personal preferences and what is temporary.
+- Before you add a line, find the one that already covers the point and edit it. State the rule and its reason in one or two sentences, as it holds today: no dates, no history, nothing the code, the git log or a test already shows. Where a test or a lint rule can enforce it, write that instead. When a change makes a line wrong, fix or delete the line in the same PR.
+- In a public repo, write only what any contributor needs: no private names, accounts, hosts or David's preferences.
