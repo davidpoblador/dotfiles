@@ -4,19 +4,23 @@
 
 set -eu
 
-# mise holds back releases younger than a day. `bubu --now` takes them anyway,
-# for an urgent fix.
+# mise holds back releases younger than a day. mise itself and Claude Code
+# always skip that wait; `bubu --now` makes the other tools skip it too, for an
+# urgent fix.
+now=(--minimum-release-age 0s)
 age=()
 case "${1:-}" in
-  --now) age=(--minimum-release-age 0s) ;;
+  --now) age=("${now[@]}") ;;
   "") ;;
   *) echo "usage: bubu [--now]" >&2; exit 2 ;;
 esac
 
 # Update mise first, so the upgrades below run on the new release.
-mise self-update -y ${age[@]+"${age[@]}"}
+mise self-update -y "${now[@]}"
 # From home, so only the global config's tools move, whatever the current
-# directory; a project's own pins stay with the project.
+# directory; a project's own pins stay with the project. Claude Code goes on
+# its own first, so a failure in another tool's upgrade cannot hold it back.
+mise -C ~ upgrade -y "${now[@]}" claude
 mise -C ~ upgrade -y ${age[@]+"${age[@]}"}
 
 command -v brew >/dev/null 2>&1 || exit 0
