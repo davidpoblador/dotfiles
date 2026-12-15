@@ -4,7 +4,8 @@
     "ENABLE_LSP_TOOL": "1",
     "CLAUDE_CODE_ENABLE_CFC": "0",
     "ANTHROPIC_API_KEY": "",
-    "IMPECCABLE_HOOK_QUIET": "1"
+    "IMPECCABLE_HOOK_QUIET": "1",
+    "DISABLE_AUTOUPDATER": "1"
   },
   "attribution": {
     "commit": "",
