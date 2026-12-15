@@ -13,7 +13,7 @@ the CLI and the desktop app must come from the same release. mise fetches it on
 demand, so no Craft CLI is installed on this machine.
 
   craft filmcraft inspect
-  craft photocraft mcp --automation-read-root ~/Pictures/work
+  craft photocraft mcp --automation-read-root ~/Pictures/work --automation-write-root ~/Pictures/work/out
   craft filmcraft mcp --bridge 127.0.0.1:9876     # the running app (filmcraft --control 9876)
 
 With no app installed, the newest release is used instead. `craft` with no
