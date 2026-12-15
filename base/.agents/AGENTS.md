@@ -148,6 +148,7 @@ Fix root causes, not symptoms: no workaround in place of understanding the bug, 
 - Use `uv` and `pyproject.toml`, with uv's managed environments (`uv sync`); no pip, poetry, or requirements.txt unless the project already uses them
 - Use `ruff` for formatting, linting and import sorting
 - Use `httpx2`, not `httpx`, in new projects (`uv add --dev httpx2` for test clients). It is Pydantic's maintained continuation, with the same API, and Starlette's TestClient prefers it.
+- Keep HTML out of Python files: put it in Jinja2 template files, and pass the templates only data.
 
 ## Secrets (fnox)
 
@@ -178,6 +179,9 @@ age-encrypted values stored inline in config files that are safe to commit.
   pass the value as an argument: it lands in process lists and shell history.
 - Never read, copy, or transmit `~/sync/secrets/keys.txt` (the age identity)
   or any `FNOX_AGE_KEY_FILE` target: it decrypts every secret David has.
+- Semi-private tool config (not a secret, but not for a public repo) goes in
+  `~/sync/secrets/<tool>.env`, with an env var override that points the tool
+  at it. Never put it in the public dotfiles repo.
 
 ## Browser Automation
 
