@@ -230,6 +230,24 @@ The upstream also publishes Codex, Gemini, opencode and Cursor builds, but
 `[skills.i-have-adhd]` already links its `SKILL.md` into `~/.agents/skills`,
 so installing one of those on top would load the skill twice.
 
+### openai/codex-plugin-cc — Codex from Claude Code
+
+```
+/plugin marketplace add openai/codex-plugin-cc
+/plugin install codex@openai-codex
+```
+
+Runs work on the Codex plan, only when David asks: `/codex:review` and
+`/codex:adversarial-review` (read-only), `/codex:rescue` (hand a task to Codex),
+`/codex:transfer` (continue the session in Codex), plus `status`, `result` and
+`cancel` for background jobs. It needs `codex login` on each machine.
+
+Its `codex-rescue` agent says to use it proactively, so `permissions.ask` holds
+`Agent(subagent_type:codex:codex-rescue)`: every hand-off asks first. The plugin
+also registers `SessionStart`, `SessionEnd` and `Stop` hooks (a `node` run each).
+The `Stop` review gate stays off unless `/codex:setup --enable-review-gate` turns
+it on; leave it off.
+
 ## Written here, deployed by this repo
 
 Personal workflow skills, kept in `skills/<name>/SKILL.md` at the repo root
