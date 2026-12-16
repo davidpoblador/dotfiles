@@ -32,7 +32,7 @@ dotfile `dev/.config/fnox/config.toml`; `fnox set -g` edits it through the
 - Test changes locally before pushing (new terminal; `mise dotfiles apply` / `mise bootstrap --dry-run` for structural changes)
 - Never run `mise dotfiles apply` from a worktree, only from `~/repos/dotfiles`: symlinks bake the config file's directory
 - Keep `[dotfiles]` targets scoped to subtrees. A `symlink-each` entry scans its whole destination for stale links, so a `~` target walks every file under `$HOME` (~7M here: 4 minutes, silent). Scoped entries make the same apply take under a second. A whole-file entry scans nothing, which is why the root-level dotfiles are listed individually
-- A worktree under `.claude/worktrees/` is nested inside the main checkout, so mise loads the parent's `mise.toml` too. Timing or config experiments run there also see the parent's entries; test outside the repo to isolate
+- A worktree under `.claude/worktrees/` or `.worktrees/` is nested inside the main checkout, so mise loads the parent's `mise.toml` too. Timing or config experiments run there also see the parent's entries; test outside the repo to isolate
 - Any new script must be `chmod +x` before committing (symlink deployment preserves the git mode; systemd fails with 203/EXEC on 644)
 
 ## Shell scripts run by mise bootstrap
