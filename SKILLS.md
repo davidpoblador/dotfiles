@@ -263,6 +263,7 @@ takes no `*`). The links point at the checkout, so an edit is live at once.
 | `dig` | Starts an investigation in the research workbench at `~/repos/digs` as a background session. Declines to fire when the session is already inside that repo, where the repo's own instructions take over |
 | `dig-context` | The same, for a question that only makes sense given the conversation it came out of: writes that history to a `context.md` the session reads, copies into the dig and cites |
 | `browser-automation` | How to use Browse, the chrome-devtools CLI and Safari on the agent browser. The global CLAUDE.md keeps only the hard rules and points here, so the how-to loads only in sessions that touch a browser |
+| `add-kit` | Turns on an optional capability (Blender, Stripe) in one project from a checked recipe, and says how to save a new one. See *Kits* below |
 | `ast-grep-rewrite` | Teaches structural rewrites with the ast-grep CLI (`run --rewrite -U`, YAML `fix:` and `transform`), checked with the formatter and type checker. Complements the upstream `ast-grep` skill, which covers search only |
 
 `dispatch`, `dig` and `dig-context` write the prompt to a file and launch it with `claude-bg-dispatch`; the
@@ -284,23 +285,14 @@ records `yes` in `~/.local/state/terminal-browser/skills-choice` and runs
 `~/.agents/skills` and the other agents' skill dirs. mise's prune removes only
 links it made, so it leaves those alone. Browse on Helium stays the agents' browser for driving pages.
 
-## Documented, not installed by default
+## Kits: on in one project only
 
-Useful, deliberately not enabled. Install when a project needs them, then
-remove again.
+Useful in some projects, dead weight in the rest. The `add-kit` skill holds one
+checked recipe per capability in `skills/add-kit/kits/`, and only its short
+description loads in every session. In a project, ask for "the blender kit" and
+the agent adds it to files that project commits, for Claude Code and Codex.
 
-| Skill set | Install |
-|---|---|
-| **expo** — 21 skills (`eas-*`, `expo-*`), agents, MCP server | `/plugin install expo@claude-plugins-official` |
-| **stripe** — 7 skills, commands, agents, MCP server | `/plugin install stripe@claude-plugins-official` |
-| **fastapi** | `npx skills add fastapi/fastapi --skill fastapi` |
-| **shadcn** | `npx skills add shadcn/ui --skill shadcn` |
-| **remotion-best-practices** | `npx skills add remotion-dev/skills` |
-| **find-skills** | `npx skills add vercel-labs/skills --skill find-skills` |
-
-expo and stripe come from the official marketplace above; don't add a second
-copy from a publisher's own marketplace (`stripe/ai`). The other four are installed straight from their upstreams rather than through a
-re-host.
+To save a find, give an agent the link or brief and ask for a kit.
 
 ## Adding a skill
 

@@ -64,6 +64,8 @@ auto_sync = true
 
 # Written here. dig, dig-context and dispatch drive `claude --bg`, so only
 # Claude Code gets them.
+[skills.add-kit]
+source = "path:~/repos/dotfiles/skills/add-kit"
 [skills.ast-grep-rewrite]
 source = "path:~/repos/dotfiles/skills/ast-grep-rewrite"
 [skills.browser-automation]
