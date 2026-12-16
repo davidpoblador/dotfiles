@@ -204,9 +204,6 @@
       }
     ]
   },
-  "worktree": {
-    "baseRef": "fresh"
-  },
   "enableArtifact": false,
   "statusLine": {
     "type": "command",
