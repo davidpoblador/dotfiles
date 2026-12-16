@@ -110,14 +110,14 @@ Names and comments describe the code as it is now, in domain terms. No history (
 ## Version Control
 
 - If the project isn't in a git repo, ask before initializing one (the worktree rule doesn't apply to non-git folders).
-- Do every body of work in a worktree based on the default branch on `origin` (fetch first; fall back to the local default branch when there's no remote). This applies to subagents and other agents too. Worktrees live in the main checkout's `.claude/worktrees/`, never in a sibling directory. Create one with `EnterWorktree`; when that tool isn't available, or a session runs several worktrees at once, run `git worktree add -b <branch> .claude/worktrees/<name> origin/<default>` from the main checkout's root. A subagent spawned with `isolation: "worktree"` (or as `worker`) gets one there automatically. A brief that hands a subagent a worktree gives it that path. In the main checkout, agents only read: no branch switching, commits, stashes, or rebases there. After a merge, `git pull --ff-only` in it.
+- Do every body of work in a worktree based on the fresh default branch on `origin` (the local one when there's no remote), made with your own worktree tool, in its default location. When that tool can't make the one you need (a subagent's, for example), run `git fetch`, then `git worktree add -b <branch> .worktrees/<name> origin/<default>` from the main checkout's root, and give a subagent the path in its brief. In the main checkout, agents only read: no branch switching, commits, stashes, or rebases there. After a merge, `git pull --ff-only` in it.
 - Track all non-trivial changes in git and commit frequently, even before the larger task is done.
 - Never skip or disable a pre-commit hook: they are the repo's own checks.
 - Run `git status` before any `git add -A`, so stray files don't get committed.
 - Don't rebase a branch that has been pushed and reviewed without David's say-so.
 - "Ship", "ship it" or "merge it" from David means `/land`, never Claude Code's built-in `/ship`, which does something else (other agents: the `land` skill). After any merge, return the session to an up-to-date main checkout without being asked; don't leave it parked in a merged worktree.
 - Never `git checkout .` or `git reset --hard` to tidy up the main checkout: it can hold uncommitted work that isn't yours.
-- Stale worktrees (merged, or abandoned with no work in them) pile up under `.claude/worktrees/`. After a merge, run `worktree-sweep` yourself in the background (it takes minutes), without asking: it removes only worktrees and branches whose content is already in the default branch, and keeps locked worktrees (a live session's, or one locked on purpose) and ones with uncommitted changes. Don't delete other sessions' worktrees by hand.
+- Stale worktrees (merged, or abandoned with no work in them) pile up. After a merge, run `worktree-sweep` yourself in the background (it takes minutes), without asking: it removes only worktrees and branches whose content is already in the default branch, and keeps locked worktrees (a live session's, or one locked on purpose) and ones with uncommitted changes. Don't delete other sessions' worktrees by hand.
 
 ## Testing
 
