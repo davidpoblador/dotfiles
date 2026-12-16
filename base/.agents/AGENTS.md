@@ -109,7 +109,8 @@ Names and comments describe the code as it is now, in domain terms. No history (
 
 ## Version Control
 
-- If the project isn't in a git repo, ask before initializing one (the worktree rule doesn't apply to non-git folders).
+- When the folder isn't in a git repo, judge the work. For code, or anything we will iterate on, run `git init -b main` without asking, add a `.gitignore`, and commit what is already there before you change it. For a one-off exploration or throwaway, work without a repo, and create one if it grows. Never initialize a home, synced or parent-of-repos folder (`~`, `~/sync`, `~/repos`). Ask before creating a remote.
+- Keep large or generated binaries (media, datasets, builds, archives) out of git: ignore them, and say where they live. Small assets the project ships (icons, fonts, web images) are fine. Ask before adding Git LFS.
 - Do every body of work in a worktree based on the fresh default branch on `origin` (the local one when there's no remote), made with your own worktree tool, in its default location. When that tool can't make the one you need (a subagent's, for example), run `git fetch`, then `git worktree add -b <branch> .worktrees/<name> origin/<default>` from the main checkout's root, and give a subagent the path in its brief. In the main checkout, agents only read: no branch switching, commits, stashes, or rebases there. After a merge, `git pull --ff-only` in it.
 - Track all non-trivial changes in git and commit frequently, even before the larger task is done.
 - Never skip or disable a pre-commit hook: they are the repo's own checks.
