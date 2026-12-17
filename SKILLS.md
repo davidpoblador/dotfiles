@@ -67,7 +67,9 @@ Two sources:
   other agents through `[skills]` entries limited to `~/.agents/skills`.
 
 A tool installed with mise's `packslip:` backend can ship its own skill (fnox
-does); `mise skills sync` links those too.
+does); `mise skills sync` links those too. mise itself ships a `mise` skill
+with its full docs for the running version, which `mise skills sync --global`
+links to both directories.
 
 `ast-grep`, `feature-dev`, `figma`, `resend`, and the `clangd` and
 `typescript` LSP plugins are installed but set to `false` in `enabledPlugins`.
