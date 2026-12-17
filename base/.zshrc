@@ -224,15 +224,6 @@ if [[ -n "$_mise_bin" ]]; then
 fi
 unset _mise_bin
 
-# Authenticate GitHub API calls (mise, gh extension installs, etc.) to avoid
-# the 60/hour unauthenticated rate limit. Runs after mise activate so that a
-# mise-managed `gh` is already on PATH. No-ops if gh is missing or unauthed.
-if command_exists gh && [[ -z "$GITHUB_TOKEN" ]]; then
-  _gh_token="$(gh auth token 2>/dev/null)" || _gh_token=""
-  [[ -n "$_gh_token" ]] && export GITHUB_TOKEN="$_gh_token"
-  unset _gh_token
-fi
-
 ###########################################################
 # Tool Initialization                                     #
 ###########################################################

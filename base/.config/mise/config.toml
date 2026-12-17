@@ -11,6 +11,11 @@ minimum_release_age_excludes = [
 ]
 auto_update = true
 
+# gh keeps its token in the keychain, which mise can't read. Asking gh on each
+# request keeps API calls authenticated, and a token gh refreshes never goes stale.
+[settings.github]
+credential_command = 'gh auth token --hostname "$MISE_CREDENTIAL_HOST"'
+
 [[hooks.cd]]
 run = """
 if [ -f "uv.lock" ] && [ ! -d ".venv" ]; then
