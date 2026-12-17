@@ -1,0 +1,26 @@
+# Rendered by `mise dotfiles apply` (a template, not a link). Syncs with the
+# self-hosted server (garrisson stack on durian, tailnet-only). Its address is
+# private, so mise reads it from fnox's `atuin` profile on dev machines and
+# writes it only into the rendered file. Elsewhere (the Linux hosts, no fnox)
+# the file has no sync_address and nothing is logged in. Never render
+# sync_address = "": atuin 18.24 rejects it and `atuin init` fails.
+#
+# A machine joins with the shared key and password from the same profile; see
+# README.md (atuin sync).
+auto_sync = true
+{% if env.MISE_ENV is defined and env.MISE_ENV == "dev" %}sync_address = "{{ secret(name="atuin_sync_address") }}"
+{% endif %}
+# Search behavior
+search_mode = "fuzzy"
+filter_mode = "global"
+
+# Show command exit status and duration in search results
+show_preview = true
+show_help = false
+
+# Don't record zoxide jumps (z/zi), they clutter history
+history_filter = ["^z ", "^zi "]
+
+# Theme (file in ~/.config/atuin/themes/)
+[theme]
+name = "catppuccin-macchiato"

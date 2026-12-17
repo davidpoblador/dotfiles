@@ -125,18 +125,19 @@ fnox daemon status|clear     # in-memory cache (auto-starts; clears on config ch
 Secrets go in the project's `fnox.toml`, next to the code; the shell hook loads
 them on `cd` and unloads on leave. The global config is exported into every
 shell, so code would silently depend on anything put there: keep it to
-machine-level config (`[providers.age]`, `[daemon]`, and Atuin's sync secrets,
-below). To share a key between projects, copy it by piping, from the target
+machine-level config (`[providers.age]`, `[daemon]`, and the `atuin` profile,
+which no shell exports; below). To share a key between projects, copy it by piping, from the target
 repo: `(cd ~/repos/source && fnox get NAME) | fnox set NAME`. Never pass the
 value as an argument: it lands in shell history and process listings.
 
 ### atuin sync
 
 Shell history syncs through a self-hosted atuin server on the tailnet (the
-`garrisson` stack in the infrastructure repo). The global fnox config exports
-its address as `ATUIN_SYNC_ADDRESS`; the account password and the shared
-encryption key sit in fnox's `atuin` profile, which the shell does not export.
-Their names are the ones `atuin login` reads, so a machine joins with:
+`garrisson` stack in the infrastructure repo). Its address, the account
+password and the shared encryption key sit in fnox's `atuin` profile, which no
+shell exports. `mise dotfiles apply` writes the address into the rendered
+`~/.config/atuin/config.toml`. The other two names are the ones `atuin login`
+reads, so a machine joins with:
 
 ```bash
 atuin store verify                                  # local records readable with this machine's key

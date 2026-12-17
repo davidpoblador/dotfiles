@@ -124,6 +124,12 @@
 "mas:803453959" = "latest"                   # Slack
 "mas:497799835" = "latest"                   # Xcode
 
+# The atuin config template's server address (base/.config/atuin/config.toml.tera).
+[bootstrap.secrets.atuin_sync_address]
+env = "ATUIN_SYNC_ADDRESS"
+fnox = "ATUIN_SYNC_ADDRESS"
+fnox_profile = "atuin"
+
 [bootstrap.user]
 login_shell = "/bin/zsh"
 

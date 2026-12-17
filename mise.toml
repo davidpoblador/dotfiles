@@ -25,7 +25,8 @@ login_shell = "/usr/bin/zsh"
 "~/.agents" = { source = "base/.agents", mode = "symlink-each" }
 "~/.claude" = { source = "base/.claude", mode = "symlink-each" }
 "~/.codex/config.toml/shared" = { source = "base/.codex/config.toml", merge = true, permissions = "600" }
-"~/.config" = { source = "base/.config", mode = "symlink-each" }
+"~/.config" = { source = "base/.config", mode = "symlink-each", exclude = ["atuin/config.toml.tera"] }
+"~/.config/atuin/config.toml" = { source = "base/.config/atuin/config.toml.tera", mode = "template" }
 "~/.local/bin" = { source = "base/.local/bin", mode = "symlink-each" }
 "~/.local/share/alltuner" = { source = "base/.local/share/alltuner", mode = "symlink-each" }
 "~/.gitignore_global" = { source = "base/.gitignore_global" }
