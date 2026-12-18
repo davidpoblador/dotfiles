@@ -6,11 +6,7 @@
 # rewrites that committed lockfile on every invocation, and the exemption names
 # leak into public repos.
 #
-# It cannot be scoped to a project instead: uv honours `exclude-newer` only from
-# user config, `--exclude-newer` and `UV_EXCLUDE_NEWER`. Set in a project's
-# `pyproject.toml [tool.uv]` or `uv.toml`, it is silently ignored (uv 0.13).
-#
-# For a release cooldown, use Renovate's `minimumReleaseAge` in the repo that
-# wants one: Renovate resolves in CI and never reads this file, so a cutoff here
-# never covered the updates that actually land. For a one-off, pass
-# `--exclude-newer` on the command line.
+# A project that wants a release cooldown sets it in its own `pyproject.toml`
+# under `[tool.uv]` (uv honours it there and records it in that project's lock),
+# or uses Renovate's `minimumReleaseAge`, which resolves in CI and never reads
+# this file. For a one-off, pass `--exclude-newer` on the command line.
