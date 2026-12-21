@@ -25,9 +25,11 @@ esac
 # The script falls back to ~/.config/expose.env when this is unset.
 export EXPOSE_CONFIG="$HOME/sync/secrets/expose.env"
 
-# Opt out of wrangler telemetry. The env var is the only durable place for
-# this: wrangler owns ~/.config/.wrangler/metrics.json and rewrites it,
-# so a tracked opt-out there gets flipped back on.
+# Opt out of Cloudflare CLI telemetry. `cf` reads this too when
+# CF_SEND_TELEMETRY is unset, and wrangler still runs as cf's bundler. The env
+# var is the only durable place for it: wrangler owns
+# ~/.config/.wrangler/metrics.json and rewrites it, so a tracked opt-out there
+# gets flipped back on.
 export WRANGLER_SEND_METRICS=false
 
 # Python bytecode goes to one tree instead of a __pycache__ beside every
