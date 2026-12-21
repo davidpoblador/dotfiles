@@ -1,0 +1,27 @@
+#!/bin/bash
+# ABOUTME: Starts rex-mic in a hidden terminal of this Mac's Rex server, unless it already runs.
+# ABOUTME: Run by launchd. Rex holds the microphone permission, which a launchd job can't ask for.
+
+# Without a host to lend the microphone to, there is nothing to start.
+[ -s "${XDG_CONFIG_HOME:-$HOME/.config}/rex-mic/host" ] || exit 0
+pgrep -qf 'bin/rex-mic$' && exit 0
+
+SOCKET="$HOME/Library/Application Support/rex/server.sock"
+rex_local() {
+  "/Applications/Rex.app/Contents/Helpers/Rex Server.rex/Contents/MacOS/rex" \
+    --autostart=false --server "unix://${SOCKET// /%20}" "$@"
+}
+
+SESSION="$(rex_local session ls --json | jq -r '.sessions[0].session_id // empty')"
+[ -n "$SESSION" ] || exit 0
+
+# The exit options make Rex close the terminal whenever rex-mic ends, so none pile up.
+rex_local api call --session "$SESSION" session.new_block "$(jq -n '{
+  flavor: "com.superlogical.terminal.shell",
+  label: "rex-mic",
+  options: {
+    command: ["/bin/sh", "-c", "exec ~/.local/bin/rex-mic >>~/Library/Logs/rex-mic.log 2>&1"],
+    interactive: true,
+    exit: {on_completion: true, quick_exit_threshold_ms: 0}
+  }
+}')" >/dev/null

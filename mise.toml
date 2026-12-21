@@ -65,6 +65,13 @@ throttle_interval = 30
 stdout_path = "~/Library/Logs/browse-share.log"
 stderr_path = "~/Library/Logs/browse-share.log"
 
+[bootstrap.macos.launchd.agents.rex-mic]
+program = "~/.local/bin/rex-mic-start"
+run_at_load = true
+start_interval = 60
+stdout_path = "~/Library/Logs/rex-mic.log"
+stderr_path = "~/Library/Logs/rex-mic.log"
+
 [bootstrap.linux.systemd.units.dotfiles-maintain]
 description = "dotfiles maintenance (mise tools, antidote plugins)"
 type = "oneshot"

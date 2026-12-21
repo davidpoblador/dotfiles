@@ -1,0 +1,168 @@
+#!/usr/bin/env -S uv run --quiet --script
+# /// script
+# requires-python = ">=3.12"
+# dependencies = ["sounddevice==0.5.6", "websockets==17.4"]
+# ///
+# ABOUTME: Lends this Mac's microphone to a remote Rex server, as the Rex Microphone there.
+# ABOUTME: Opens the microphone only while a program on that machine records, for 2 minutes at most.
+import asyncio
+import base64
+import contextlib
+import json
+import os
+import sys
+import time
+from pathlib import Path
+from typing import Any
+
+import sounddevice as sd
+from websockets.asyncio.client import ClientConnection, connect
+from websockets.exceptions import WebSocketException
+
+# The server's address, such as HOST-rex.TAILNET.ts.net. Host names stay out of the repo.
+HOST_FILE = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "rex-mic/host"
+FLAVOR = "com.superlogical.audio.microphone"
+STATUS = "com.superlogical.audio.status"
+PCM = "rex.data.audio.microphone.pcm16k.v1"
+RATE = 16_000
+FRAMES = 320  # 20 ms
+LIMIT = 120  # seconds
+RETRY = 10  # seconds
+
+
+class RexError(Exception):
+    """The Rex server refused a request."""
+
+
+def log(text: str) -> None:
+    print(time.strftime("%F %T"), text, flush=True)
+
+
+async def notify(text: str) -> None:
+    script = 'display notification (item 1 of argv) with title "Rex microphone"'
+    await asyncio.create_subprocess_exec(
+        "/usr/bin/osascript", "-e", "on run argv", "-e", script, "-e", "end run", "--", text
+    )
+
+
+class Microphone:
+    """The remote microphone block, over one Rex control connection."""
+
+    def __init__(self, host: str, control: ClientConnection) -> None:
+        self.host = host
+        self.control = control
+        self.requests = 0
+        self.ids: dict[str, str] = {}
+        self.listening = False
+
+    async def receive(self) -> dict[str, Any]:
+        message = json.loads(await self.control.recv())
+        if message["type"] == "event" and message["payload"]["type"] == "session_event":
+            event = message["payload"]["payload"]["event"]
+            block = event["payload"]
+            if event["type"] == "block_event" and block["block_id"] == self.ids.get("block_id"):
+                self.listening = block["payload"]["listening"]
+        return message
+
+    async def call(self, method: str, **payload: Any) -> dict[str, Any]:
+        self.requests += 1
+        request = {"type": "request", "id": str(self.requests), "method": method, "payload": payload}
+        await self.control.send(json.dumps(request))
+        while True:
+            message = await self.receive()
+            if message["type"] == "response" and message["id"] == request["id"]:
+                if error := message.get("error"):
+                    raise RexError(f"{method}: {error['message']}")
+                return message.get("payload") or {}
+
+    async def open(self) -> None:
+        client = {"kind": "other", "platform": "macos", "name": "rex-mic"}
+        await self.control.send(json.dumps({"type": "hello", "api_revision": 41, "client": client}))
+        await self.receive()
+        sessions = (await self.call("session.list"))["sessions"]
+        if not sessions:
+            raise RexError("the server has no session to hold the microphone")
+        session = sessions[0]["session_id"]
+        await self.call("session.attach", session_id=session)
+        blocks = (await self.call("session.list_blocks", session_id=session))["blocks"]
+        block = next((b["block_id"] for b in blocks if b.get("flavor") == FLAVOR), None)
+        if not block:
+            block = (await self.call("session.new_block", session_id=session, flavor=FLAVOR))["block_id"]
+        self.ids = {"session_id": session, "block_id": block}
+        self.listening = (await self.call(STATUS, **self.ids, args={}))["listening"]
+
+    async def ticket(self) -> bytes:
+        session, block = self.ids["session_id"], self.ids["block_id"]
+        await self.call("session.own_block", session_id=session, block_ids=[block], mode="take")
+        grant = await self.call("data.connect", **self.ids, data_ref_id="audio", subprotocol=PCM)
+        return base64.urlsafe_b64decode(grant["ticket"] + "==")
+
+    async def send(self, ticket: bytes) -> None:
+        async with connect(f"wss://{self.host}/api/data", subprotocols=[PCM], compression=None) as data:
+            await data.send(b"\x01" + ticket)
+            if (await data.recv())[0] != 0x81:
+                raise RexError("the server refused the audio stream")
+            await record(data)
+
+
+async def record(data: ClientConnection) -> None:
+    loop = asyncio.get_running_loop()
+    frames: asyncio.Queue[bytes] = asyncio.Queue()
+    # PortAudio lists the devices once, so a microphone plugged in later needs a fresh start.
+    sd._terminate()
+    sd._initialize()
+    name = sd.query_devices(kind="input")["name"]
+    if name == "Rex Microphone":
+        raise RexError("this Mac's input is its own Rex Microphone, which is silent")
+    with sd.RawInputStream(
+        samplerate=RATE,
+        blocksize=FRAMES,
+        channels=1,
+        dtype="int16",
+        callback=lambda chunk, *_: loop.call_soon_threadsafe(frames.put_nowait, bytes(chunk)),
+    ):
+        log(f"on: {name}")
+        await notify(f"On: {name}")
+        try:
+            async with asyncio.timeout(LIMIT):
+                while True:
+                    await data.send(await frames.get())
+        except TimeoutError:
+            await notify(f"Off: reached the {LIMIT // 60}-minute limit")
+        finally:
+            log("off")
+
+
+async def serve(host: str) -> None:
+    async with (
+        connect(f"wss://{host}/api/control", subprotocols=["rex.control.v1"]) as control,
+        asyncio.TaskGroup() as tasks,
+    ):
+        microphone = Microphone(host, control)
+        await microphone.open()
+        log("ready")
+        sending: asyncio.Task[None] | None = None
+        while True:
+            if microphone.listening and not sending:
+                sending = tasks.create_task(microphone.send(await microphone.ticket()))
+            elif not microphone.listening and sending:
+                sending.cancel()
+                sending = None
+            await microphone.receive()
+
+
+async def main() -> None:
+    host = HOST_FILE.read_text().strip() if HOST_FILE.exists() else ""
+    if not host:
+        sys.exit(f"Put the Rex server's address in {HOST_FILE}")
+    while True:
+        try:
+            await serve(host)
+        except* (RexError, WebSocketException, sd.PortAudioError, OSError) as group:
+            log(f"{group.exceptions[0]!r}, trying again in {RETRY} s")
+        await asyncio.sleep(RETRY)
+
+
+if __name__ == "__main__":
+    with contextlib.suppress(KeyboardInterrupt):
+        asyncio.run(main())

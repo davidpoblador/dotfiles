@@ -661,6 +661,14 @@ What the dotfiles contribute on top:
 `~/.terminfo`: when the entry changes, setup replaces symlinked files with plain
 ones, so a tracked copy would go stale.
 
+`rex-mic` lends this Mac's microphone to a remote Rex server, so programs there,
+such as Claude Code's `/voice`, can hear you. It opens the microphone only while
+a program on the remote machine records, shows a notification, and stops after
+2 minutes. Any program there that can record can open it. To turn it on, put
+the Rex server's address in `~/.config/rex-mic/host`. To turn it off, delete
+that file and run `pkill -f 'bin/rex-mic$'`. Remove the tool when Rex for Mac
+can send its own microphone.
+
 ### ArtCraft Crafting Apps
 
 The apps (PhotoCraft, FilmCraft, VectorCraft and the rest of the suite) come from
