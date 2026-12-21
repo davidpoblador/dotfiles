@@ -137,6 +137,7 @@ Fix root causes, not symptoms: no workaround in place of understanding the bug, 
 - If a `justfile` exists, prefer invoking tasks through `just` for build, test, and lint
 - Read `.github/workflows` to understand how tests run; CI should behave the same locally
 - `gh run list --commit` matches only a full 40-character SHA. A short SHA returns an empty list and no error. Pass `git rev-parse HEAD`.
+- For Cloudflare, run the `cf` CLI, never `wrangler`: projects keep their config in `cloudflare.config.ts`, and the wrangler package stays only as `cf`'s bundler dependency. A project that still has a `wrangler.jsonc` hasn't been migrated: ask David before moving it, and don't run `cf dev`, `cf build` or `cf deploy` there until it is.
 
 ## Long-running operations
 
