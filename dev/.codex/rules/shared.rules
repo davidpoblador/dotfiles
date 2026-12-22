@@ -25,3 +25,10 @@ prefix_rule(pattern=["git", "stash", "push"], decision="allow")
 prefix_rule(pattern=["git", "switch"], decision="allow")
 prefix_rule(pattern=["git", "tag"], decision="allow")
 prefix_rule(pattern=["uvx", "uv-bump"], decision="allow")
+
+# Match only the program found on PATH: without these, `./git push` or any other
+# path ending in one of these names would match and leave the sandbox.
+host_executable(name="cf", paths=[])
+host_executable(name="gh", paths=[])
+host_executable(name="git", paths=[])
+host_executable(name="uvx", paths=[])

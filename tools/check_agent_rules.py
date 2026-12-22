@@ -13,12 +13,17 @@ CODEX_RULES = Path("dev/.codex/rules/shared.rules")
 # in Codex they would run interpreters or arbitrary recipes outside the sandbox.
 REVIEWED_BY_BOTH = {"bun", "just", "python", "time", "uv"}
 # These already run inside Codex's sandbox: an allow rule would only take them
-# out of it. Docker stays out because it can write anywhere on the host.
+# out of it.
 SANDBOXED_IN_CODEX = {
-    "djlint", "docker build", "mkdir", "msgattrib", "msgfmt",
-    "ruff", "rumdl", "sed", "ty", "unzip",
+    "djlint", "mkdir", "msgattrib", "msgfmt", "ruff", "rumdl", "sed", "ty", "unzip",
 }
-CLAUDE_ONLY = REVIEWED_BY_BOTH | SANDBOXED_IN_CODEX
+# Left out of Codex on purpose: a docker build runs with the host's access.
+CLAUDE_ONLY = REVIEWED_BY_BOTH | SANDBOXED_IN_CODEX | {"docker build"}
+
+# The only line forms the rules file may hold, so nothing the check can't read
+# (a default decision, alternatives, a multi-line rule) slips past it.
+RULE = re.compile(r'prefix_rule\(pattern=\[("[\w.-]+"(?:, "[\w.-]+")*)\], decision="allow"\)')
+HOST = re.compile(r'host_executable\(name="([\w.-]+)", paths=\[\]\)')
 
 
 def claude_prefixes() -> set[str]:
@@ -26,7 +31,7 @@ def claude_prefixes() -> set[str]:
     found: set[str] = set()
     for rule in allow:
         match = re.fullmatch(r"Bash\((.+):\*\)", rule)
-        if rule.startswith("Bash(") and not match:
+        if (rule == "Bash" or rule.startswith("Bash(")) and not match:
             sys.exit(f"{CLAUDE_SETTINGS}: not a prefix rule, can't mirror: {rule}")
         if match:
             found.add(match.group(1))
@@ -35,12 +40,20 @@ def claude_prefixes() -> set[str]:
 
 def codex_prefixes() -> set[str]:
     found: set[str] = set()
-    for pattern, decision in re.findall(
-        r'prefix_rule\(pattern=\[([^]]*)\], decision="(\w+)"\)', CODEX_RULES.read_text()
-    ):
-        if decision != "allow":
-            sys.exit(f"{CODEX_RULES}: only allow rules are mirrored: {pattern}")
-        found.add(" ".join(re.findall(r'"([^"]*)"', pattern)))
+    pinned: set[str] = set()
+    for number, line in enumerate(CODEX_RULES.read_text().splitlines(), 1):
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        if rule := RULE.fullmatch(line):
+            found.add(" ".join(re.findall(r'"([^"]*)"', rule.group(1))))
+        elif host := HOST.fullmatch(line):
+            pinned.add(host.group(1))
+        else:
+            sys.exit(f"{CODEX_RULES}:{number}: not a one-line allow rule or host_executable pin: {line}")
+    programs = {prefix.split()[0] for prefix in found}
+    if programs != pinned:
+        sys.exit(f"{CODEX_RULES}: host_executable pins {sorted(pinned)} must match the rules' programs {sorted(programs)}")
     return found
 
 

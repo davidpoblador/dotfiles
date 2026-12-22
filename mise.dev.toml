@@ -135,7 +135,9 @@ login_shell = "/bin/zsh"
 
 [dotfiles]
 # Dev-only trees (macs), one symlink per file
-"~/.codex" = { source = "dev/.codex", mode = "symlink-each", exclude = ["config.toml"] }
+"~/.codex" = { source = "dev/.codex", mode = "symlink-each", exclude = ["config.toml", "rules/shared.rules"] }
+# Codex skips symlinked rules files without a warning, so this one is a copy.
+"~/.codex/rules/shared.rules" = { source = "dev/.codex/rules/shared.rules", mode = "copy" }
 "~/.codex/config.toml/dev" = { source = "dev/.codex/config.toml", merge = true, permissions = "600" }
 "~/.gemini" = { source = "dev/.gemini", mode = "symlink-each" }
 "~/.ssh" = { source = "dev/.ssh", mode = "symlink-each" }
