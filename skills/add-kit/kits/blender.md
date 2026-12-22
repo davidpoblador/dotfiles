@@ -21,7 +21,7 @@ path = "skills/*"
 ```
 
 That is release 2.1.1: 28 skills (modelling, materials, rigging, animation,
-rendering, export checks), about 2,200 tokens a session. The first
+rendering, export checks), about 1,600 tokens a session. The first
 `mise install` takes two to three minutes.
 
 Rules for the project's `AGENTS.md`:
@@ -49,13 +49,14 @@ a Blender add-on that listens on `localhost:9876`, and a stdio server that
 works with Claude Code and Codex. It has no telemetry, updater or asset
 downloads. It runs any Python the agent sends, with your user's access to files
 and network. The socket has no password, so any local process can use it, and
-its built-in sandbox only discourages a few mistakes.
+its built-in sandbox only discourages a few mistakes. Its bundled API reference
+and manual are for Blender 5.1: confirm details in the running Blender.
 
 ### Once per machine
 
 No Blender window is needed. Quit Blender first: an open one can overwrite the
 change when it quits. If Blender 5.3 has never saved preferences and an older
-version's settings exist, open 5.3 once first, to keep the offer to import
+version's settings exist, first open 5.3 once and choose whether to import
 them.
 
 The first command installs and enables the add-on. The second downloads and
@@ -114,8 +115,7 @@ on in Preferences. With it, Blender may also fetch its own online content.
 ```
 
 Save the scene before the agent touches it, then ask it to list the objects to
-prove the connection. For a live scene with no window, run
-`Blender --background scene.blend --online-mode --command blender_mcp`.
+prove the connection.
 
 ### Tested
 
@@ -128,8 +128,8 @@ and a second machine.
 
 - [MCP for Blender](https://github.com/ahujasid/mcp-for-blender) 2.7.0: more
   features (asset libraries, 3D generation), but it sends usage data by
-  default, puts paid-plan messages in tool replies, and can update its server
-  and add-on past a pinned version. Reconsider only if a project needs those
+  default, puts paid-plan messages in tool replies, and its add-on can be
+  updated past the version you pinned. Reconsider only if a project needs those
   services. Judged from its source, not run.
 - `arjun988/blender-skills`: 95 skills built around MCP, more than this needs.
 - `bpy-dev/blender-mcp`, `dcc-mcp/dcc-mcp-blender` and
