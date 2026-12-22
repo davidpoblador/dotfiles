@@ -48,3 +48,8 @@ export OPENCODE_BROWSER_AUTO_UPDATE=off
 # is taken, where the browse-share tunnel (which forwards 19988) can't reach it;
 # pinned, it fails loudly instead.
 export OPENCODE_BROWSER_PORT=19988
+
+# In Claude Code's shells a glob that matches nothing stays literal, as in bash.
+# zsh's default aborts the whole command, which loses the output of every
+# command after the glob.
+[[ -n "$CLAUDECODE" ]] && setopt NO_NOMATCH
