@@ -135,7 +135,8 @@ login_shell = "/bin/zsh"
 
 [dotfiles]
 # Dev-only trees (macs), one symlink per file
-"~/.codex" = { source = "dev/.codex", mode = "symlink-each" }
+"~/.codex" = { source = "dev/.codex", mode = "symlink-each", exclude = ["config.toml"] }
+"~/.codex/config.toml/dev" = { source = "dev/.codex/config.toml", merge = true, permissions = "600" }
 "~/.gemini" = { source = "dev/.gemini", mode = "symlink-each" }
 "~/.ssh" = { source = "dev/.ssh", mode = "symlink-each" }
 "~/Library/Application Support/lazydocker" = { source = "dev/Library/Application Support/lazydocker", mode = "symlink-each" }

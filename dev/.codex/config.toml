@@ -1,0 +1,18 @@
+# ABOUTME: Codex sandbox settings for dev machines, merged into ~/.codex/config.toml.
+# ABOUTME: Lets sandboxed test runs use the shared queue locks and uv's package cache.
+#
+# mise's merge never deletes a key: to remove writable_roots, delete it from
+# ~/.codex/config.toml by hand after removing it here. It replaces arrays, so
+# an entry added by hand there is overwritten on apply: to drop one root, edit
+# this file and apply.
+
+[sandbox_workspace_write]
+# The queues tools/gate_slot.py in projects built on the reference keeps per
+# machine, so a sandboxed `just test` queues with every other checkout instead
+# of asking to leave the sandbox. gate_slot.py follows symlinks: sandboxed code
+# can plant one here and make a later unsandboxed gate run truncate or delete a
+# file elsewhere (no code execution). A reference issue tracks hardening it.
+# uv's cache, because every `uv run` writes there, even in a synced project.
+# Sandboxed code can alter cached packages and tool environments, and the next
+# unsandboxed `uvx` of a cached tool runs them with no install step.
+writable_roots = ["~/.cache/gate-slots", "~/.cache/docker-slot", "~/.cache/uv"]
