@@ -1,6 +1,6 @@
 # Blender
 
-Checked 2026-12-16 with Blender 5.3.1 on macOS.
+Checked 2026-12-22 with Blender 5.3.1 on macOS.
 
 **For:** 3D product renders, animations, diagrams in 3D, game assets, anything
 built from code and rendered again later.
@@ -16,12 +16,13 @@ Skills, in the project's `mise.toml`:
 ```toml
 [skills.blender]
 source = "github:EL4CTEO/blender-skills"
-ref = "1c54784c5d8fa96e542fa0d570c0db1124cf7073"
+ref = "164b01d081a3a45920402b527c0dddb4b02a3b14"
 path = "skills/*"
 ```
 
-28 skills (modelling, materials, rigging, animation, rendering, export checks),
-about 2,200 tokens a session. The first `mise install` takes two to three minutes.
+That is release 2.1.1: 28 skills (modelling, materials, rigging, animation,
+rendering, export checks), about 2,200 tokens a session. The first
+`mise install` takes two to three minutes.
 
 Rules for the project's `AGENTS.md`:
 
@@ -42,29 +43,96 @@ Rules for the project's `AGENTS.md`:
 
 ## Optional: live editing through MCP
 
-Only for working on a scene open in Blender, together with the user.
-[MCP for Blender](https://github.com/ahujasid/mcp-for-blender) runs any Python
-the agent sends, with Blender's access to files and network. Not tested here:
-install its add-on with `uvx mcp-for-blender@2.6.7 install-addon`, then in
-`.mcp.json`:
+Only for working on a scene open in Blender, together with the user. The server
+is [Blender Lab's own](https://projects.blender.org/lab/blender_mcp), v1.0.3:
+a Blender add-on that listens on `localhost:9876`, and a stdio server that
+works with Claude Code and Codex. It has no telemetry, updater or asset
+downloads. It runs any Python the agent sends, with your user's access to files
+and network. The socket has no password, so any local process can use it, and
+its built-in sandbox only discourages a few mistakes.
+
+### Once per machine
+
+No Blender window is needed. Quit Blender first: an open one can overwrite the
+change when it quits. If Blender 5.3 has never saved preferences and an older
+version's settings exist, open 5.3 once first, to keep the offer to import
+them.
+
+The first command installs and enables the add-on. The second downloads and
+builds the server ahead of time, because a first start can take longer than an
+agent waits.
+
+```bash
+f="$(mktemp -d)/mcp-1.0.3.zip" && curl -fsSLo "$f" https://projects.blender.org/lab/blender_mcp/releases/download/v1.0.3/mcp-1.0.3.zip && echo "a7a9da816192502e5a0a202a396444e266b47d8fc4f74ad4698048bd43040707  $f" | shasum -a 256 -c - && /Applications/Blender.app/Contents/MacOS/Blender --command extension install-file -r user_default -e "$f"
+uvx --from "git+https://projects.blender.org/lab/blender_mcp@2cea8d566dde07fbac28a61d698909d69724e853#subdirectory=mcp" blender-mcp --help
+```
+
+To remove the add-on:
+
+```bash
+/Applications/Blender.app/Contents/MacOS/Blender --command extension remove mcp
+```
+
+### In the project
+
+Claude Code, `.mcp.json` (it asks to approve the server on first use):
 
 ```json
 {
   "mcpServers": {
     "blender": {
       "command": "uvx",
-      "args": ["mcp-for-blender@2.6.7"],
-      "env": { "DISABLE_TELEMETRY": "true" }
+      "args": ["--from", "git+https://projects.blender.org/lab/blender_mcp@2cea8d566dde07fbac28a61d698909d69724e853#subdirectory=mcp", "blender-mcp"],
+      "env": { "BLENDER_PATH": "/Applications/Blender.app/Contents/MacOS/Blender" }
     }
   }
 }
 ```
 
-It sends anonymous usage data unless `DISABLE_TELEMETRY` is set. Save the scene
-before the agent touches it, and don't download assets with unclear licenses.
+Codex, `.codex/config.toml` (read only in a trusted project, and
+`codex mcp add` writes to the user config instead):
+
+```toml
+[mcp_servers.blender]
+command = "uvx"
+args = ["--from", "git+https://projects.blender.org/lab/blender_mcp@2cea8d566dde07fbac28a61d698909d69724e853#subdirectory=mcp", "blender-mcp"]
+env = { BLENDER_PATH = "/Applications/Blender.app/Contents/MacOS/Blender" }
+startup_timeout_sec = 120
+```
+
+`BLENDER_PATH` is for the tools ending in `_for_cli`, which read a `.blend`
+file without an open Blender.
+
+### Each session
+
+Start Blender with online access, which the add-on requires even for
+`localhost`. Without it the add-on stays off, unless "Allow Online Access" is
+on in Preferences. With it, Blender may also fetch its own online content.
+
+```bash
+/Applications/Blender.app/Contents/MacOS/Blender --online-mode
+```
+
+Save the scene before the agent touches it, then ask it to list the objects to
+prove the connection. For a live scene with no window, run
+`Blender --background scene.blend --online-mode --command blender_mcp`.
+
+### Tested
+
+With a throwaway Blender profile: the add-on install, Claude Code and Codex
+connecting (26 tools), and a test client running code and a screenshot in an
+open Blender. Not tested: an agent's model calling the tools in a real session,
+and a second machine.
 
 ## Ruled out for now
 
-- Blender Lab's own MCP server: still experimental.
+- [MCP for Blender](https://github.com/ahujasid/mcp-for-blender) 2.7.0: more
+  features (asset libraries, 3D generation), but it sends usage data by
+  default, puts paid-plan messages in tool replies, and can update its server
+  and add-on past a pinned version. Reconsider only if a project needs those
+  services. Judged from its source, not run.
+- `arjun988/blender-skills`: 95 skills built around MCP, more than this needs.
 - `bpy-dev/blender-mcp`, `dcc-mcp/dcc-mcp-blender` and
-  `thanhdongnguyen/Blender-Skill`: small projects, no need shown yet.
+  `thanhdongnguyen/Blender-Skill`: small projects, no need shown.
+- A Blender skill from Anthropic or OpenAI: their skill repos have none. The
+  Blender connector in Claude Desktop is the Lab server above.
