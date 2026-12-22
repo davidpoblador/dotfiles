@@ -42,7 +42,6 @@
       "Bash(msgattrib:*)",
       "Bash(msgfmt:*)",
       "Bash(bun:*)",
-      "Bash(python:*)",
       "Bash(ruff:*)",
       "Bash(rumdl:*)",
       "Bash(sed:*)",

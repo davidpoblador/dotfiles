@@ -148,6 +148,7 @@ Fix root causes, not symptoms: no workaround in place of understanding the bug, 
 
 - Strict type hints everywhere: every function signature, every variable where it's not obvious
 - Use `uv` and `pyproject.toml`, with uv's managed environments (`uv sync`); no pip, poetry, or requirements.txt unless the project already uses them
+- Run Python only through uv: `uv run` in a project, `uv run --script` for a standalone script (dependencies in its inline `# /// script` header), `uvx` for tools, and `uv pip` where a project still uses requirements.txt. Never call `python`, `python3` or `pip` directly. For a one-off snippet use `uv run --no-project python -c` or a heredoc into `uv run --no-project -`: without `--no-project`, uv syncs the project first and can leave a `.venv` and `uv.lock` behind.
 - Use `ruff` for formatting, linting and import sorting
 - Use `httpx2`, not `httpx`, in new projects (`uv add --dev httpx2` for test clients). It is Pydantic's maintained continuation, with the same API, and Starlette's TestClient prefers it.
 - Keep HTML out of Python files: put it in Jinja2 template files, and pass the templates only data.

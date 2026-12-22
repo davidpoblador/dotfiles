@@ -1,4 +1,8 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S uv run --quiet --script
+# /// script
+# requires-python = ">=3.12"
+# dependencies = []
+# ///
 # ABOUTME: Marks a folder as a trusted Claude Code workspace in ~/.claude.json.
 # ABOUTME: Prints "trusted <path>" when it changes something, nothing when already set.
 """Accept the Claude Code workspace trust dialog for a folder, without the dialog.
