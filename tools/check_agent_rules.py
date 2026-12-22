@@ -42,7 +42,7 @@ def codex_prefixes() -> set[str]:
     found: set[str] = set()
     pinned: set[str] = set()
     for number, line in enumerate(CODEX_RULES.read_text().splitlines(), 1):
-        line = line.strip()
+        line = line.rstrip()
         if not line or line.startswith("#"):
             continue
         if rule := RULE.fullmatch(line):
