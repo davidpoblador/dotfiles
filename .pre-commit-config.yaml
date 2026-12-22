@@ -1,4 +1,4 @@
-# ABOUTME: Git hooks for this public repo, run by prek: a credential scan before
+# ABOUTME: Git hooks for this public repo, run by prek: a credential scan and agent rules check before
 # ABOUTME: each commit, and a dotfiles apply after each pull into the main checkout.
 default_install_hook_types: [pre-commit, post-merge]
 repos:
@@ -6,6 +6,14 @@ repos:
     rev: v8.30.1
     hooks:
       - id: gitleaks
+  - repo: local
+    hooks:
+      - id: agent-rules
+        name: Claude and Codex allow rules match
+        language: system
+        entry: python3 tools/check_agent_rules.py
+        files: ^(base/\.claude/settings\.json|dev/\.codex/rules/shared\.rules|tools/check_agent_rules\.py)$
+        pass_filenames: false
   # A pull can add files under a symlink-each target, and only an apply links
   # them. Applying from a worktree would bake its path into the links, so the
   # hook runs only in the main checkout.

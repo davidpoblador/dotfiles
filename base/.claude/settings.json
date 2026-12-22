@@ -36,6 +36,7 @@
       "Bash(git stash push:*)",
       "Bash(git switch:*)",
       "Bash(git tag:*)",
+      "Bash(git worktree add:*)",
       "Bash(just:*)",
       "Bash(mkdir:*)",
       "Bash(msgattrib:*)",
