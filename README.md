@@ -90,6 +90,7 @@ worktree path.
 | `.config/gh/` | GitHub CLI |
 | `.config/bat/`, `.config/lazygit/` | CLI tools |
 | `.claude/` | Claude Code settings and hooks |
+| `.codex/rules/shared.rules` (dev) | Codex allow rules, the same narrow commands Claude Code allows; `tools/check_agent_rules.py` keeps them in step at commit time |
 | `.codex/config.toml` | Shared sandbox, approval, and network settings (+ dev: the queue-lock and uv cache directories sandboxed commands may write), merged with machine-local Codex state |
 | `.agents/` | Shared `AGENTS.md` for every agent, `CLAUDE.md` (imports it, adds the Claude Code-only sections), and the generated cross-agent skills mirror |
 | `.ssh/` | SSH config (no keys) |

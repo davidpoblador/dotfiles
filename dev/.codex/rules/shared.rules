@@ -1,0 +1,27 @@
+# ABOUTME: Codex allow rules shared by every dev machine, the same narrow command
+# ABOUTME: list Claude Code allows in base/.claude/settings.json (tools/check_agent_rules.py).
+#
+# An allowed command runs outside Codex's sandbox with no review, in every
+# directory, as it already does for Claude Code. Machine-local rules that Codex
+# adds stay in default.rules beside this file.
+
+prefix_rule(pattern=["cf", "dns", "records"], decision="allow")
+prefix_rule(pattern=["gh", "api"], decision="allow")
+prefix_rule(pattern=["gh", "issue", "close"], decision="allow")
+prefix_rule(pattern=["gh", "issue", "create"], decision="allow")
+prefix_rule(pattern=["gh", "issue", "edit"], decision="allow")
+prefix_rule(pattern=["gh", "pr", "create"], decision="allow")
+prefix_rule(pattern=["gh", "pr", "merge"], decision="allow")
+prefix_rule(pattern=["gh", "release", "delete"], decision="allow")
+prefix_rule(pattern=["gh", "release", "delete-asset"], decision="allow")
+prefix_rule(pattern=["git", "add"], decision="allow")
+prefix_rule(pattern=["git", "checkout"], decision="allow")
+prefix_rule(pattern=["git", "commit"], decision="allow")
+prefix_rule(pattern=["git", "fetch"], decision="allow")
+prefix_rule(pattern=["git", "pull"], decision="allow")
+prefix_rule(pattern=["git", "push"], decision="allow")
+prefix_rule(pattern=["git", "stash", "pop"], decision="allow")
+prefix_rule(pattern=["git", "stash", "push"], decision="allow")
+prefix_rule(pattern=["git", "switch"], decision="allow")
+prefix_rule(pattern=["git", "tag"], decision="allow")
+prefix_rule(pattern=["uvx", "uv-bump"], decision="allow")
