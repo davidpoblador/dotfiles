@@ -11,7 +11,7 @@ repos:
       - id: agent-rules
         name: Claude and Codex allow rules match
         language: system
-        entry: python3 tools/check_agent_rules.py
+        entry: uv run --quiet --script tools/check_agent_rules.py
         files: ^(base/\.claude/settings\.json|dev/\.codex/rules/shared\.rules|tools/check_agent_rules\.py)$
         pass_filenames: false
   # A pull can add files under a symlink-each target, and only an apply links

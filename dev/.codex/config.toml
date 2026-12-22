@@ -16,3 +16,6 @@
 # Sandboxed code can alter cached packages and tool environments, and the next
 # unsandboxed `uvx` of a cached tool runs them with no install step.
 writable_roots = ["~/.cache/gate-slots", "~/.cache/docker-slot", "~/.cache/uv"]
+# Accepted on purpose: with network access on, a sandboxed `docker run -v` can
+# write anywhere on the host. Claude Code runs with no sandbox at all, so this
+# gives Codex no more than Claude already has.

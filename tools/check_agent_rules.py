@@ -1,4 +1,8 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S uv run --quiet --script
+# /// script
+# requires-python = ">=3.12"
+# dependencies = []
+# ///
 # ABOUTME: Fails when Claude Code's Bash allow rules and the shared Codex rules drift
 # ABOUTME: apart, apart from the commands listed below as Claude-only on purpose.
 import json
@@ -11,7 +15,7 @@ CODEX_RULES = Path("dev/.codex/rules/shared.rules")
 
 # Claude auto mode drops these broad rules and reviews the commands instead;
 # in Codex they would run interpreters or arbitrary recipes outside the sandbox.
-REVIEWED_BY_BOTH = {"bun", "just", "python", "time", "uv"}
+REVIEWED_BY_BOTH = {"bun", "just", "time", "uv"}
 # These already run inside Codex's sandbox: an allow rule would only take them
 # out of it.
 SANDBOXED_IN_CODEX = {
