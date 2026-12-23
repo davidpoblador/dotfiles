@@ -11,9 +11,7 @@ Edit. It matches syntax nodes, so it never touches strings, comments or parts
 of longer identifiers, and it handles multi-line arguments that a regex would
 have to spell out.
 
-The `ast-grep:ast-grep` skill teaches writing rules to **find** code. This one
-covers **changing** it. Use the CLI through Bash: the ast-grep MCP server is
-search-only.
+This skill covers **changing** code. Use the CLI through Bash.
 
 ## The loop
 

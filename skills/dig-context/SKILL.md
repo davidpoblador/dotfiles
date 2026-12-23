@@ -76,10 +76,11 @@ session again; put the pointer in the context file instead.
 > verify anything load-bearing against the repos themselves.
 >
 > You are the top-level owner of this dig, not a helper. Follow the workbench's
-> own instructions in full: start the dig, manage its worktree, commit as you go,
-> and regenerate the index. Check `notes/` first for an existing dig on this
-> subject; if there is one, this is a new angle on it, so use its slug and add a
-> log entry rather than starting a second dig.
+> own instructions in full: start the dig, manage its worktree and commit as you
+> go. Leave the index in `README.md` as main has it: the reindex follows the
+> merge, and is not yours to do. Check `notes/` first for an existing dig on
+> this subject; if there is one, this is a new angle on it, so use its slug and
+> add a log entry rather than starting a second dig.
 >
 > Push and open a PR, then **stop there**. Do not merge, and do not run the
 > shipping command that merges: David has not seen this work, and the PR is where
