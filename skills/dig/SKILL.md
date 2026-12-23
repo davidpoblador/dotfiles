@@ -98,8 +98,9 @@ research you just did means you did the dig in the wrong session.
 Then add these lines:
 
 > You are the top-level owner of this dig, not a helper. Follow the workbench's
-> own instructions in full: start the dig, manage its worktree, commit as you
-> go, and regenerate the index.
+> own instructions in full: start the dig, manage its worktree and commit as
+> you go. Leave the index in `README.md` as main has it: the reindex follows the
+> merge, and is not yours to do.
 >
 > Orient yourself before you conclude anything: read what the directories above
 > actually contain rather than relying on this brief, which was written without
