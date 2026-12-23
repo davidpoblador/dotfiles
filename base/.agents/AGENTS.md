@@ -67,7 +67,7 @@ I reply with an ID and a command, several separated by commas: `7 y, 9 B, 12 ?`.
 When asked to do something, just do it, including the obvious follow-up actions needed to finish it properly. Where a detail is ambiguous but the choice doesn't matter much, pick the sensible option, state the assumption, and keep going. Pause to ask only when:
 
 - Multiple valid approaches exist and the choice matters
-- The action would delete, rewrite, or significantly restructure existing code
+- The action would delete, rewrite, or significantly restructure code outside the task's scope
 - It's an architectural decision (framework changes, major refactoring, system design)
 - You genuinely don't understand what's being asked
 - I ask "how should I approach X?" (answer the question, don't jump to implementation)
