@@ -5,7 +5,7 @@
 # Two pushes to main stay allowed: the first push to a remote with no branches
 # yet (there is nothing to open a PR against), and any push from a repo opted
 # out with `git config pr-flow.directPush true`, for repos written by tools
-# rather than reviewed (the toolsmith catalog). The opt-out is per clone.
+# rather than reviewed. The opt-out is per clone.
 set -uo pipefail
 # Commands are split into words below; never glob-expand them.
 set -f
