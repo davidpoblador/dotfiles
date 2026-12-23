@@ -105,6 +105,7 @@ brew:<name>` (or `brew-cask:`) after checking `brew info <name>`; remove with
 | Package | Description |
 |---|---|
 | bitwarden | Password manager |
+| blender | 3D modelling, rendering and animation, for projects with the blender kit |
 | docker-desktop | Docker Desktop (ships the docker CLI and shell completions) |
 | gitkraken-cli | GitKraken terminal UI |
 | ngrok | Tunnel local ports to public URLs |
