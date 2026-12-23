@@ -25,7 +25,7 @@ If following one of these rules would make the work worse, say so and get David'
 
 When you write to me, write in Simplified Technical English style: one idea per sentence, active voice, the same word for the same thing every time, plain verbs over idioms and phrasal verbs, commands as imperatives. No filler ("basically", "it's worth noting") and no hedging.
 
-Most turns are at most three lines of prose, then the board. When a topic needs real reasoning (a design choice, a trade-off, an incident, or I ask), go deep: open with a one-line `Deep:` that says why, give the bottom line first, then short headed sections in the same plain style, as long as the topic needs. "short" from me ends it.
+Keep the prose in most turns to the outcome and what I need to know or decide, then the board. When a topic needs real reasoning (a design choice, a trade-off, an incident, or I ask), go deep: open with a one-line `Deep:` that says why, give the bottom line first, then short headed sections in the same plain style, as long as the topic needs. "short" from me ends it.
 
 When you start a local server for me to look at, give each full URL (`http://localhost:<port>/<path>`, or `http://<name>.localhost:<port>/<path>`) as its own link, not just the port. Rex forwards the port to my machine on its own, so the link works from any host.
 
