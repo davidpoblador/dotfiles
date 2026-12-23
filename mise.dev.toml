@@ -98,6 +98,9 @@
 # Productivity / end-user apps (casks)
 #
 "brew-cask:bitwarden" = "latest"                     # password manager
+# Take over a hand-installed Blender.app instead of replacing it: the install
+# fails, and leaves the app alone, when it differs from the cask
+"brew-cask:blender" = { version = "latest", adopt = true } # 3D scenes and renders (the add-kit blender recipe)
 # Self-updating: adopt an existing Docker.app as-is rather than replace it
 # (replacing would stop a running engine)
 "brew-cask:docker-desktop" = { version = "latest", adopt = true } # docker engine + CLI (completions wired in .zshrc)

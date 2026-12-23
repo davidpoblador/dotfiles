@@ -8,8 +8,10 @@ built from code and rendered again later.
 
 ## Required
 
-Blender itself: `brew install --cask blender` if `/Applications/Blender.app` is
-missing. It is a large install, so ask first.
+Blender itself is declared in `mise.dev.toml` (`brew-cask:blender`), so every dev
+Mac has it. If `/Applications/Blender.app` is missing, run
+`mise -C ~/repos/dotfiles -E dev bootstrap packages apply brew-cask:blender`. It
+is a large install, so ask first.
 
 Skills, in the project's `mise.toml`:
 
