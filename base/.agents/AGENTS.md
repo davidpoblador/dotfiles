@@ -111,7 +111,7 @@ Names and comments describe the code as it is now, in domain terms. No history (
 
 - When the folder isn't in a git repo, judge the work. For code, or anything we will iterate on, run `git init -b main` without asking, add a `.gitignore`, and commit what is already there before you change it. For a one-off exploration or throwaway, work without a repo, and create one if it grows. Never initialize a home, synced or parent-of-repos folder (`~`, `~/sync`, `~/repos`). Ask before creating a remote.
 - Keep large or generated binaries (media, datasets, builds, archives) out of git: ignore them, and say where they live. Small assets the project ships (icons, fonts, web images) are fine. Ask before adding Git LFS.
-- Do every body of work in a worktree based on the fresh default branch on `origin` (the local one when there's no remote), made with your own worktree tool, in its default location. When that tool can't make the one you need (a subagent's, for example), run `git fetch`, then `git worktree add -b <branch> .worktrees/<name> origin/<default>` from the main checkout's root, and give a subagent the path in its brief. In the main checkout, agents only read: no branch switching, commits, stashes, or rebases there. After a merge, `git pull --ff-only` in it.
+- Do every body of work in a worktree based on the fresh default branch on `origin` (the local one when there's no remote), made with your own worktree tool, in its default location. When that tool can't make the one you need (a subagent's, for example), run `git fetch`, then `git worktree add -b <branch> .worktrees/<name> origin/<default>` from the main checkout's root (it does not move your shell, so use `git -C <path>` or `cd <path> &&` in every later call), and give a subagent the path in its brief. In the main checkout, agents only read: no branch switching, commits, stashes, or rebases there. After a merge, `git pull --ff-only` in it.
 - Track all non-trivial changes in git and commit frequently, even before the larger task is done.
 - Never skip or disable a pre-commit hook: they are the repo's own checks.
 - Run `git status` before any `git add -A`, so stray files don't get committed.
@@ -163,6 +163,9 @@ age-encrypted values stored inline in config files that are safe to commit.
   `fnox exec -- cmd` (preferred: the value never touches your transcript).
 - Never print decrypted secret values into output, logs, or files: transcripts
   and logs outlive the session. Check presence or length instead when debugging.
+  Send the stdout of a command that can print a secret only to `wc -c` or a
+  file. Never rely on redirect order to hide it: zsh's MULTIOS still prints
+  stdout under `2>&1 >/dev/null`.
 - API keys and other secrets go in the project's `fnox.toml`, next to the
   code: plain `fnox set NAME` (no `-g`) from the repo writes to `./fnox.toml`
   in the cwd, and the shell loads it on `cd`. Agent sessions don't run that
