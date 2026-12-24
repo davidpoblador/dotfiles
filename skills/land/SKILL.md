@@ -29,7 +29,7 @@ If the arguments name a PR (a number or URL, usually a worker's PR), land that P
 4. `git fetch origin` and rebase onto the fresh default-branch tip, unless the branch has already been pushed and reviewed (then ask David first).
 5. Push the branch under its own name: `git push -u origin HEAD`.
 6. Open the PR with `gh pr create`, using the commit subject as the title and a body that summarizes the change.
-7. Squash-merge with `gh pr merge --squash`. Never pass `--delete-branch`: gh then also removes the worktree that holds the branch, which can be another session's. GitHub's auto-delete removes the remote branch.
+7. Squash-merge with `gh pr merge --squash`. Never pass `--delete-branch`: gh can then remove another worktree that holds the branch, even another session's. GitHub's auto-delete removes the remote branch.
 8. Return the session to an up-to-date main checkout:
    - Agents without `ExitWorktree` (Codex, pi) skip the next three bullets: change to the main working tree (first entry of `git worktree list`) and continue from there.
    - If this session created the worktree (EnterWorktree), confirm with `gh pr view` that the PR is `MERGED` and the tree is clean. Then call `ExitWorktree` with action `remove` and `discard_changes: true`. Squash merges look unmerged by ancestry, so the first attempt without it is refused.
