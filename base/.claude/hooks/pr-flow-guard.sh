@@ -49,8 +49,15 @@ expand_home() {
 check_segment() {
 	# shellcheck disable=SC2086  # word splitting into tokens is the point
 	set -- $1
-	# Drop leading VAR=value assignments.
-	while [ $# -gt 0 ] && [[ "$1" == [A-Za-z_]*=* ]]; do shift; done
+	# Drop leading VAR=value assignments and `command`, `env` and `exec`: the
+	# git or gh command behind them runs just the same.
+	while [ $# -gt 0 ]; do
+		case "$1" in
+		command | env | exec) shift ;;
+		[A-Za-z_]*=*) shift ;;
+		*) break ;;
+		esac
+	done
 	[ $# -gt 0 ] || return 0
 
 	case "${1##*/}" in
@@ -70,7 +77,7 @@ check_segment() {
 		for tok in "$@"; do
 			case "$tok" in
 			--delete-branch | -d | --delete-branch=true)
-				deny "Don't pass --delete-branch to gh pr merge: gh then checks out the default branch, which the main worktree already holds. GitHub auto-deletes the remote branch; /land removes the local worktree and branch."
+				deny "Don't pass --delete-branch to gh pr merge: gh can then remove another worktree that holds the branch, even another session's. GitHub auto-deletes the remote branch; /land removes the local worktree and branch."
 				;;
 			esac
 		done
@@ -83,6 +90,8 @@ check_segment() {
 	# git's global options before the subcommand; -C retargets the repo.
 	local dir=.
 	while [ $# -gt 0 ]; do
+		# -C and -c take a value; without one git only prints an error.
+		[[ "$1" == -[Cc] && $# -lt 2 ]] && return 0
 		case "$1" in
 		-C) dir=$(expand_home "$2"); shift 2 ;;
 		-c) shift 2 ;;
