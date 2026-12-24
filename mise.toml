@@ -73,7 +73,7 @@ stdout_path = "~/Library/Logs/rex-mic.log"
 stderr_path = "~/Library/Logs/rex-mic.log"
 
 [bootstrap.linux.systemd.units.dotfiles-maintain]
-description = "dotfiles maintenance (mise tools, antidote plugins)"
+description = "dotfiles maintenance (dotfiles pull, mise tools, antidote plugins)"
 type = "oneshot"
 exec_start = "%h/.local/bin/dotfiles-maintain"
 timeout_start_sec = "1h"

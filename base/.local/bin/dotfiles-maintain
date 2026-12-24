@@ -1,5 +1,5 @@
 #!/bin/bash
-# ABOUTME: Background maintenance: mise tools daily, brew formulae daily,
+# ABOUTME: Background maintenance: dotfiles pull (Linux) and mise tools daily, brew daily,
 # ABOUTME: antidote weekly. Runs from launchd/systemd timers; stamps feed .zlogin.
 
 set -u
@@ -28,6 +28,16 @@ case "$(uname -s)" in
   Darwin) export MISE_ENV=dev ;;
   *)      export MISE_ENV=prod ;;
 esac
+
+# Linux hosts have no agent session to pull the dotfiles, so this does it.
+# The stamp is the .zlogin sync age, which turns yellow when a pull or an
+# apply keeps failing for a week.
+DOTFILES="$HOME/repos/dotfiles"
+if [ "$(uname -s)" = Linux ] && [ -d "$DOTFILES/.git" ] && command -v mise >/dev/null 2>&1; then
+  quiet "dotfiles pull" git -C "$DOTFILES" pull -q --ff-only &&
+    (cd "$DOTFILES" && quiet "mise dotfiles apply" mise dotfiles apply) &&
+    touch "$CACHE_DIR/dotfiles_last_apply"
+fi
 
 if command -v mise >/dev/null 2>&1 && stale mise_last_update 1380; then
   quiet "mise self-update" mise self-update -y
