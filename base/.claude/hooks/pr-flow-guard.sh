@@ -49,8 +49,15 @@ expand_home() {
 check_segment() {
 	# shellcheck disable=SC2086  # word splitting into tokens is the point
 	set -- $1
-	# Drop leading VAR=value assignments.
-	while [ $# -gt 0 ] && [[ "$1" == [A-Za-z_]*=* ]]; do shift; done
+	# Drop leading VAR=value assignments and the `command`, `env` and `exec`
+	# wrappers, which Claude Code's `if: Bash(git *)` filter also sees through.
+	while [ $# -gt 0 ]; do
+		case "$1" in
+		command | env | exec) shift ;;
+		[A-Za-z_]*=*) shift ;;
+		*) break ;;
+		esac
+	done
 	[ $# -gt 0 ] || return 0
 
 	case "${1##*/}" in
@@ -70,7 +77,7 @@ check_segment() {
 		for tok in "$@"; do
 			case "$tok" in
 			--delete-branch | -d | --delete-branch=true)
-				deny "Don't pass --delete-branch to gh pr merge: gh then checks out the default branch, which the main worktree already holds. GitHub auto-deletes the remote branch; /land removes the local worktree and branch."
+				deny "Don't pass --delete-branch to gh pr merge: gh then also removes the worktree that holds the branch, which can be another session's. GitHub auto-deletes the remote branch; /land removes the local worktree and branch."
 				;;
 			esac
 		done
