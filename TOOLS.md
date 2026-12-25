@@ -538,9 +538,11 @@ token in `~/.local/share/browse/relay-token`, so the agent host gets a copy of
 the laptop's token and a tunnel to the laptop's relay.
 
 On the browser host, name the agent host (its ssh name) in an untracked file
-and run `mise bootstrap`; the `browse-share` launchd job then holds
-`ssh -R 127.0.0.1:19988:127.0.0.1:19988` open and relaunches it on failure. It
-first frees that port on the agent host, since a tunnel from before a sleep can
+and run `mise bootstrap`. Two launchd jobs then run. `browse-relay` keeps the
+relay up, because Browse starts one only when an agent on the same machine
+calls it; while another relay holds the port, it waits and takes over later.
+`browse-share` holds `ssh -R 127.0.0.1:19988:127.0.0.1:19988` open and
+relaunches it on failure. It first frees that port on the agent host, since a tunnel from before a sleep can
 keep it bound until sshd notices (hours, without `ClientAliveInterval`).
 
 ```sh

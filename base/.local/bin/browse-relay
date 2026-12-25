@@ -1,0 +1,23 @@
+#!/bin/bash
+# ABOUTME: Keeps Browse's relay running on the machine that shares its browser, so
+# ABOUTME: agents on the other host reach it after a reboot. Run by launchd.
+
+# Browse starts a relay only when an agent on this machine calls it; agents
+# behind the browse-share tunnel can't. Without a host to share with there is
+# nobody to serve: exit 0 so launchd leaves the job stopped.
+[ -s "${XDG_CONFIG_HOME:-$HOME/.config}/browse-share/host" ] || exit 0
+
+# launchd reads no shell startup files; these match .zshenv.
+export PATH="$HOME/.local/share/mise/shims:/opt/homebrew/bin:$PATH"
+export MISE_ENV=dev
+export OPENCODE_BROWSER_PORT=19988
+export OPENCODE_BROWSER_AUTO_UPDATE=off
+
+# An agent, `browse restart` or a terminal may have started a relay already.
+# Leave it alone and take over when it ends.
+while nc -z 127.0.0.1 "$OPENCODE_BROWSER_PORT" 2>/dev/null; do sleep 15; done
+
+browse serve
+
+# The relay exits 0 when it is stopped: fail so launchd relaunches the job.
+exit 1
