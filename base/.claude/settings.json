@@ -133,14 +133,6 @@
         "hooks": [
           {
             "type": "command",
-            "command": "~/.claude/hooks/mise-env.sh"
-          }
-        ]
-      },
-      {
-        "hooks": [
-          {
-            "type": "command",
             "command": "/bin/sh -c 'rex __internal session-start --agent claude --feature-session-naming=false 2>/dev/null || true'",
             "timeout": 5
           }
@@ -218,7 +210,8 @@
     "impeccable@impeccable": true,
     "resend@resend-skills": false,
     "i-have-adhd@i-have-adhd": true,
-    "codex@openai-codex": true
+    "codex@openai-codex": true,
+    "mise@mise": true
   },
   "extraKnownMarketplaces": {
     "openai-codex": {
@@ -261,6 +254,12 @@
       "source": {
         "source": "github",
         "repo": "resend/resend-skills"
+      }
+    },
+    "mise": {
+      "source": {
+        "source": "url",
+        "url": "https://mise.jdx.dev/claude-code/marketplace.json"
       }
     }
   },
