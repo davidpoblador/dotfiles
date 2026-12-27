@@ -142,7 +142,7 @@ login_shell = "/bin/zsh"
 # Codex skips symlinked rules files without a warning, so this one is rendered
 # as a regular file (template mode refreshes it without a prompt; no Tera syntax in it).
 "~/.codex/rules/shared.rules" = { source = "dev/.codex/rules/shared.rules", mode = "template" }
-"~/.codex/config.toml/dev" = { source = "dev/.codex/config.toml", merge = true, permissions = "600" }
+"~/.codex/config.toml/dev" = { source = "dev/.codex/config.toml", merge = true, prune = true, permissions = "600" }
 "~/.gemini" = { source = "dev/.gemini", mode = "symlink-each" }
 "~/.ssh" = { source = "dev/.ssh", mode = "symlink-each" }
 "~/Library/Application Support/lazydocker" = { source = "dev/Library/Application Support/lazydocker", mode = "symlink-each" }
