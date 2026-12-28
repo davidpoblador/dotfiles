@@ -136,15 +136,14 @@ brew:<name>` (or `brew-cask:`) after checking `brew info <name>`; remove with
 
 #### Third-party tap formulae
 
-`[bootstrap.packages]` resolves `brew:` entries against the Homebrew API and
-will not proxy to the `brew` CLI, so a formula from a tap that doesn't publish
-`api/formula/<name>.json` cannot be declared at all — not even tap-qualified.
+Declare one with its full name, `"brew:owner/tap/formula"`; mise reads the
+tap's API metadata, or builds from its Ruby definition when there is none.
 Nothing is currently installed that way.
 
-Reach for mise's `github` backend instead when the upstream publishes GitHub
-release binaries, which is what the tap's formula usually downloads anyway. It
-reads those releases directly and sidesteps the Homebrew API. `resend` and
-`vacant` are installed that way; see the mise tool list.
+Prefer mise's `github` backend when the upstream publishes GitHub release
+binaries, which is what the tap's formula usually downloads anyway: it then
+works on Linux too and needs no build. `resend` and `vacant` are installed
+that way; see the mise tool list.
 
 Do not reach for `ubi:`. mise removed it in 2026.11.15, and a config that names it fails to install.
 Porting an entry across the two means translating the options, not just the
@@ -171,8 +170,8 @@ an orphan and comes off cleanly. `the_silver_searcher` had been built against
 `pcre` while the formula had moved to `pcre2`, and `cairo` against
 `python-setuptools` which it no longer needs.
 
-Read `--dry-run` first regardless — a tap formula that cannot be declared also
-shows up here, and that is a different problem with a different answer.
+Read `--dry-run` first regardless: an installed formula that no config
+declares also shows up here, and the answer then is to declare it or let it go.
 
 ### Installed outside Homebrew and mise
 

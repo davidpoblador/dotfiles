@@ -58,7 +58,7 @@ adopt = true
 
 #
 # Modern replacements for classic unix tools
-# (kept in brew where mise doesn't yet supply them)
+# (Homebrew formulae where no mise tool backend supplies them)
 #
 "brew:broot" = "latest"                      # tree + navigator
 "brew:cheat" = "latest"                      # cheatsheets
