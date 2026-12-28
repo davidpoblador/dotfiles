@@ -95,7 +95,7 @@ on_boot_sec = "15min"
 randomized_delay_sec = "30min"
 persistent = true
 
-[bootstrap.macos.defaults.NSGlobalDomain]
+[bootstrap.settings.macos.defaults.NSGlobalDomain]
 
 # --- Locale ---
 # Metric units
@@ -184,17 +184,17 @@ WebKitDeveloperExtras = true
 ###########################################################
 
 # Tap to click (both internal and bluetooth trackpads)
-[bootstrap.macos.defaults."com.apple.AppleMultitouchTrackpad"]
+[bootstrap.settings.macos.defaults."com.apple.AppleMultitouchTrackpad"]
 Clicking = true
 
-[bootstrap.macos.defaults."com.apple.driver.AppleBluetoothMultitouch.trackpad"]
+[bootstrap.settings.macos.defaults."com.apple.driver.AppleBluetoothMultitouch.trackpad"]
 Clicking = true
 
 ###########################################################
 # Dock                                                    #
 ###########################################################
 
-[bootstrap.macos.defaults."com.apple.dock"]
+[bootstrap.settings.macos.defaults."com.apple.dock"]
 # Speed up autohide animation
 autohide-time-modifier = 0.25
 
@@ -230,7 +230,7 @@ mru-spaces = false
 # Finder                                                  #
 ###########################################################
 
-[bootstrap.macos.defaults."com.apple.finder"]
+[bootstrap.settings.macos.defaults."com.apple.finder"]
 # Show path breadcrumb at bottom
 ShowPathbar = true
 
@@ -247,11 +247,11 @@ NewWindowTarget = "PfHm"
 FXDefaultSearchScope = "SCcf"
 
 # Don't write .DS_Store on network shares
-[bootstrap.macos.defaults."com.apple.desktopservices"]
+[bootstrap.settings.macos.defaults."com.apple.desktopservices"]
 DSDontWriteNetworkStores = true
 
 # Skip the "Are you sure you want to open this?" dialog for downloaded apps
-[bootstrap.macos.defaults."com.apple.LaunchServices"]
+[bootstrap.settings.macos.defaults."com.apple.LaunchServices"]
 LSQuarantine = false
 
 ###########################################################
@@ -259,7 +259,7 @@ LSQuarantine = false
 ###########################################################
 
 # Clock: 24h with seconds, weekday + date
-[bootstrap.macos.defaults."com.apple.menuextra.clock"]
+[bootstrap.settings.macos.defaults."com.apple.menuextra.clock"]
 DateFormat = "EEE d MMM HH:mm:ss"
 Show24Hour = true
 ShowSeconds = true
@@ -273,14 +273,14 @@ IsAnalog = false
 # terminal; com.apple.Safari itself (like com.apple.TextEdit) is sandboxed
 # and rejects defaults writes without Full Disk Access.
 
-[bootstrap.macos.defaults."com.apple.Safari.SandboxBroker"]
+[bootstrap.settings.macos.defaults."com.apple.Safari.SandboxBroker"]
 ShowDevelopMenu = true
 
 ###########################################################
 # Screenshots                                             #
 ###########################################################
 
-[bootstrap.macos.defaults."com.apple.screencapture"]
+[bootstrap.settings.macos.defaults."com.apple.screencapture"]
 # Disable window screenshot drop shadow
 disable-shadow = true
 
