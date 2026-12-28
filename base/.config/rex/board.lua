@@ -1,0 +1,140 @@
+-- ABOUTME: Rex block that lists what every Claude session is waiting on David for.
+-- ABOUTME: Reads one JSON file per session; Enter jumps to the session, a answers it.
+local DIR = rex.fs.home_dir() .. "/.cache/claude-board"
+local TERMINAL = "com.superlogical.terminal"
+local style = rex.tui.style
+local MAUVE, RED, DIM = style{ fg = "#c6a0f6", bold = true }, style{ fg = "#ed8796", bold = true }, style{ dim = true }
+local TITLE, SELECTED = style{ bold = true }, style{ bg = "#494d64", bold = true }
+
+-- Turns a board line into plain terminal text: no links, padding or bold marks.
+local function plain(s)
+  s = s:gsub("&nbsp;", " "):gsub("%[([^%]]*)%]%(https?://[^%)]*%)", "%1"):gsub("%*%*", ""):gsub("`", "")
+  return (s:gsub("%s+", " "):gsub("^ ", ""):gsub(" $", ""))
+end
+
+local function age(updated)
+  local ok, t = pcall(rex.time.parse, updated)
+  local s = ok and type(t) == "number" and rex.time.now() - t or nil
+  if not s then return "" end
+  if s < 3600 then return math.floor(s / 60) .. "m" elseif s < 86400 then return math.floor(s / 3600) .. "h" end
+  return math.floor(s / 86400) .. "d"
+end
+
+-- Reads every board file. A file that is half written or broken is skipped.
+local function load(self)
+  local boards = {}
+  for _, entry in ipairs(rex.fs.list(DIR) or {}) do
+    local name = type(entry) == "table" and entry.name or entry
+    if name:match("%.json$") then
+      local ok, board = pcall(function() return rex.json.decode(rex.fs.read(DIR .. "/" .. name)) end)
+      if ok and type(board) == "table" and board.items then boards[#boards + 1] = board end
+    end
+  end
+  table.sort(boards, function(a, b) return a.updated > b.updated end)
+  local rows, waiting = {}, 0
+  for _, board in ipairs(boards) do
+    local first = true
+    for _, item in ipairs(board.items) do
+      local mine = item.line:sub(1, 4) == "🙋"
+      if mine then waiting = waiting + 1 end
+      if mine or self.state.all then
+        rows[#rows + 1] = { board = board, item = item, mine = mine, first = first, text = plain(item.line), key = board.id .. plain(item.line) }
+        first = false
+      end
+    end
+  end
+  local index = 1
+  for i, row in ipairs(rows) do if row.key == self.state.key then index = i end end
+  self.cache.rows, self.cache.waiting, self.cache.sessions = rows, waiting, #boards
+  self.state.index = index
+end
+
+local function current(self) return (self.cache.rows or {})[self.state.index or 1] end
+
+local function move(self, by)
+  local n = #(self.cache.rows or {})
+  self.state.index = math.max(1, math.min(n, (self.state.index or 1) + by))
+  local row = current(self); self.state.key = row and row.key
+  self.cache.note = nil
+end
+
+-- Finds the session that holds a block. rex.block only looks in the pane's own session.
+local function session_of(block_id)
+  local list = rex.call("session.list", {})
+  for _, session in ipairs(list and list.sessions or {}) do
+    local held = rex.call("session.list_blocks", { session_id = session.session_id })
+    for _, block in ipairs(held and held.blocks or {}) do
+      if block.block_id == block_id then return session.session_id end
+    end
+  end
+end
+
+-- Returns the selected row and its session, or leaves a note saying why there is none.
+local function target(self)
+  local row = current(self)
+  if not row then return end
+  local session = row.board.block and session_of(row.board.block)
+  if not session then self.cache.note = "The pane of " .. row.board.name .. " is closed." return end
+  return row, session
+end
+
+local function jump(self)
+  local row, session = target(self)
+  if not row then return end
+  local done, err = rex.call("session.focus_block", { session_id = session, block_id = row.board.block })
+  if not done then self.cache.note = "Could not jump: " .. tostring(err) return end
+  local ok = pcall(rex.client.queue, "session.select", { session_id = session })
+  self.cache.note = ok and "Showing " .. row.board.name or "Focused " .. row.board.name .. ", but no app is connected to show it."
+end
+
+-- Types the answer into the session's terminal, after the item's number.
+local function answer(self)
+  local row, session = target(self)
+  if not row then return end
+  local id = row.text:match("^%D*(%d+)%.")
+  if not id then self.cache.note = "This item has no number to answer." return end
+  local reply = self:input{ title = row.board.name .. ", item " .. id }
+  if not reply or reply == "" then return end
+  local text = id .. " " .. reply
+  local done, err = rex.call(TERMINAL .. ".input", { session_id = session, block_id = row.board.block,
+    args = { parts = { { paste = text }, { key = "enter" } } } })
+  self.cache.note = done and "Sent \"" .. text .. "\" to " .. row.board.name or "Not sent: " .. tostring(err)
+end
+
+rex.block_type{
+  name = "com.poblador.board.waiting", title = "Board",
+  description = "What every Claude session is waiting on you for.",
+  create = function(self) load(self); self:every(2, function() load(self) end) end,
+  draw = function(self, frame)
+    local rows = self.cache.rows or {}
+    local head, body = frame:cut_top(2)
+    head:print(2, 1, MAUVE, "🙋 " .. (self.cache.waiting or 0) .. " waiting")
+    head:print_right(1, DIM, (self.cache.sessions or 0) .. " sessions ")
+    local foot
+    body, foot = body:cut_bottom(1)
+    foot:hints{ { key = "enter", label = "jump" }, { key = "a", label = "answer" }, { key = "tab", label = self.state.all and "only mine" or "show all" } }
+    if #rows == 0 then body:print(2, 1, DIM, "Nothing for you.") return end
+    local row = rows[self.state.index] or rows[1]
+    local width = math.max(10, frame.width - 2)
+    local lines = {}
+    for _, l in ipairs(rex.text.wrap(row.text, width)) do lines[#lines + 1] = l end
+    for _, d in ipairs(row.item.detail or {}) do for _, l in ipairs(rex.text.wrap("  " .. plain(d), width)) do lines[#lines + 1] = l end end
+    local list, detail = body:cut_bottom(math.min(#lines + 3, math.floor(body.height / 2)))
+    detail:print(1, 1, DIM, string.rep("─", detail.width))
+    detail:print(2, 2, TITLE, row.board.name)
+    detail:print_right(2, DIM, age(row.board.updated) .. " ago ")
+    for i, l in ipairs(lines) do if i + 2 <= detail.height then detail:print(2, i + 2, l) end end
+    if self.cache.note then detail:print(2, detail.height, RED, rex.text.truncate(self.cache.note, width)) end
+    local items = {}
+    for i, r in ipairs(rows) do items[i] = { r.first and r.board.name or "", r.text } end
+    list:list{ items = items, selected = self.state.index, selected_style = SELECTED,
+      columns = { { width = 16 }, { min_width = 10 } } }
+  end,
+  keys = {
+    j = function(self) move(self, 1) end, down = function(self) move(self, 1) end,
+    k = function(self) move(self, -1) end, up = function(self) move(self, -1) end,
+    enter = jump, a = answer,
+    tab = function(self) self.state.all = not self.state.all; load(self) end,
+  },
+  repeats = { "j", "k", "down", "up" },
+}
