@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ABOUTME: Stop / UserPromptSubmit hook: tells Rex how many board questions (🙋 lines) the last
-# ABOUTME: reply left for David, as a program-status record, and clears it when he replies.
+# ABOUTME: reply left for David, and saves the board lines for the Rex board pane.
 #
 # Rex's program-status protocol (OSC 7501) turns a "blocked" record into a tab mark, an
 # Activity entry and a sound. The record uses its own id ("questions"), so it sits beside
@@ -18,6 +18,26 @@ tty="/dev/$dev"
 input=$(cat)
 event=$(printf '%s' "$input" | jq -r '.hook_event_name // empty')
 
+# The board pane (~/.config/rex/board.lua) reads one file per session: the board lines of its
+# last reply, with the indented lines under each one.
+boards="$HOME/.cache/claude-board"
+write_board() {
+  local id file
+  id=$(printf '%s' "$input" | jq -r '.session_id // empty' | tr -cd 'A-Za-z0-9-')
+  [ -n "$id" ] || return 0
+  file="$boards/$id.json"
+  (umask 077; mkdir -p "$boards")
+  find "$boards" -name '*.json' -mtime +7 -delete 2>/dev/null
+  (umask 077; printf '%s' "$input" | jq --arg block "$REX_BLOCK" '
+    {id: .session_id, block: $block, name: ((.cwd // "?") | sub("/\\.(claude/)?worktrees/.*"; "") | split("/") | last), updated: (now | todate),
+     items: (reduce ((.last_assistant_message // "") | split("\n")[]) as $l ({items: [], open: false};
+       if ($l | test("^(🙋|🤖|⏳|⛔)")) and ($l | test("nothing for you") | not)
+       then .items += [{line: $l, detail: []}] | .open = true
+       elif .open and ($l | test("^(&nbsp;|\\s)+\\S")) then .items[-1].detail += [$l]
+       else .open = false end) | .items)}' > "$file.tmp" 2>/dev/null) || { rm -f "$file.tmp"; return 0; }
+  if [ "$(jq '.items | length' "$file.tmp")" -gt 0 ]; then mv "$file.tmp" "$file"; else rm -f "$file.tmp" "$file"; fi
+}
+
 report() {
   printf '\033]7501;id=questions:%s\033\\' "$1" > "$tty" 2>/dev/null || true
 }
@@ -27,6 +47,7 @@ case "$event" in
     report "state=clear"
     ;;
   Stop)
+    write_board
     # The reply David sees comes in the hook input. The transcript file is written
     # asynchronously and can still end with the previous reply when Stop fires.
     reply=$(printf '%s' "$input" | jq -r '.last_assistant_message // ""')
