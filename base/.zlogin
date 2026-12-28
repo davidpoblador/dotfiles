@@ -133,7 +133,7 @@ if [[ -o login && -o interactive ]]; then
     $'󰍛\t\t'"$mem_usage"
     $'󰓦\t'"$(_stale_color $sync_secs)"$'\t'"$sync_msg"
   )
-  command -v brew &>/dev/null &&
+  [[ "$OSTYPE" == darwin* ]] &&
     info_rows+=( $'󰂖\t'"$(_stale_color $brew_secs)"$'\t'"$brew_msg" )
 
   local -a info_lines

@@ -1,6 +1,6 @@
 #!/bin/bash
-# ABOUTME: Interactive daily upgrade: mise itself, mise tools and skills, brew
-# ABOUTME: formulae, and both cask groups (brew's own and the ones mise installed).
+# ABOUTME: Interactive daily upgrade: mise itself, mise tools and skills, and the
+# ABOUTME: [bootstrap.packages] formulae, casks and App Store apps.
 
 set -eu
 
@@ -29,9 +29,8 @@ fi
 mise -C ~ upgrade -y "${now[@]}" claude
 mise -C ~ upgrade -y ${age[@]+"${age[@]}"}
 
+mise -C ~/repos/dotfiles bootstrap packages upgrade --yes
+# mise leaves the casks that Homebrew itself installed to Homebrew.
 command -v brew >/dev/null 2>&1 || exit "$failed"
-brew update
-brew upgrade --yes
-# brew cannot see the casks mise installed, so they need their own upgrade.
-mise -C ~/repos/dotfiles bootstrap packages upgrade -m brew-cask --yes
+brew upgrade --cask --yes
 exit "$failed"

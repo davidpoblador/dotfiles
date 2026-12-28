@@ -4,9 +4,10 @@ skip_global_compinit=1
 # Startup timing: .zshrc reports if an interactive shell starts slowly
 zmodload zsh/datetime 2>/dev/null && typeset -gF _shell_t0=$EPOCHREALTIME
 
-# Ensure brew/user binaries are on PATH for non-interactive shells (e.g. mosh,
-# scp, launchd agents). brew first so mise shims end up in front of it.
-[[ -x /opt/homebrew/bin/brew ]] && eval "$(/opt/homebrew/bin/brew shellenv)"
+# Ensure Homebrew-prefix/user binaries are on PATH for non-interactive shells
+# (e.g. mosh, scp, launchd agents). mise installs the formulae into the prefix;
+# it goes first so mise shims end up in front of it.
+[[ -d /opt/homebrew/bin ]] && path=(/opt/homebrew/bin /opt/homebrew/sbin $path)
 [[ -d "$HOME/bin" ]] && export PATH="$HOME/bin:$PATH"
 [[ -d "$HOME/.local/bin" ]] && export PATH="$HOME/.local/bin:$PATH"
 [[ -d "$HOME/.local/share/mise/shims" ]] && export PATH="$HOME/.local/share/mise/shims:$PATH"
