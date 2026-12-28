@@ -47,7 +47,7 @@ zig = "latest"
 
 [env]
 # Rust compiler cache, so a fresh agent worktree reuses compiled dependencies
-# instead of a cold build (Craftriver: about 5 min cold, 1.5 min warm). Here
+# instead of a cold build (a large project: about 5 min cold, 1.5 min warm). Here
 # rather than in ~/.cargo/config.toml so it travels with the sccache above:
 # only mise-activated shells get it, and apps without mise keep plain rustc.
 # The cap bounds the cache on near-full disks. Proc-macro crates are cached
