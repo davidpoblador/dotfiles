@@ -46,6 +46,14 @@ login_shell = "/usr/bin/zsh"
 # via packpath since vim reads ~/.config/vim natively)
 "~/.config/vim/pack/catppuccin/start/catppuccin" = { url = "https://github.com/catppuccin/vim", ref = "main" }
 
+# Updates mise and the tools in the global config once a day (the default
+# tool_update.check_duration), within each request and after the release age.
+# MISE_ENV selects which global config files it sees; mise.dev.toml replaces
+# this entry for the macs.
+[bootstrap.services.mise-tool-update]
+builtin = "tool-update"
+environment = { MISE_ENV = "prod" }
+
 [bootstrap.macos.launchd.agents.dotfiles-maintain]
 program = "~/.local/bin/dotfiles-maintain"
 start_interval = 21600
@@ -82,7 +90,7 @@ stdout_path = "~/Library/Logs/rex-mic.log"
 stderr_path = "~/Library/Logs/rex-mic.log"
 
 [bootstrap.linux.systemd.units.dotfiles-maintain]
-description = "dotfiles maintenance (dotfiles pull, mise tools, antidote plugins)"
+description = "dotfiles maintenance (dotfiles pull, antidote plugins)"
 type = "oneshot"
 exec_start = "%h/.local/bin/dotfiles-maintain"
 timeout_start_sec = "1h"

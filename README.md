@@ -54,8 +54,9 @@ bubu   # daily upgrade by hand: mise, its tools, brew formulae and casks (apu/ap
 zbench # time shell startup, with a zprof breakdown
 ```
 
-Everything else (mise tools, brew formulae, antidote, the skills mirror)
-auto-updates daily via launchd/systemd timers running `dotfiles-maintain`.
+mise and its tools update themselves through mise's `tool-update` service.
+Brew formulae and antidote update daily via launchd/systemd timers running
+`dotfiles-maintain`.
 
 ### Managing files
 
