@@ -128,6 +128,11 @@
 "mas:497799835" = "latest"                   # Xcode
 
 # The atuin config template's server address (base/.config/atuin/config.toml.tera).
+# Replaces mise.toml's entry so the service sees config.dev.toml's tools.
+[bootstrap.services.mise-tool-update]
+builtin = "tool-update"
+environment = { MISE_ENV = "dev" }
+
 [bootstrap.secrets.atuin_sync_address]
 env = "ATUIN_SYNC_ADDRESS"
 fnox = "ATUIN_SYNC_ADDRESS"

@@ -1,6 +1,6 @@
 #!/bin/bash
-# ABOUTME: Background maintenance: dotfiles pull (Linux) and mise tools daily, brew daily,
-# ABOUTME: antidote weekly. Runs from launchd/systemd timers; stamps feed .zlogin.
+# ABOUTME: Background maintenance: dotfiles pull (Linux) and brew daily, antidote weekly.
+# ABOUTME: Runs from launchd/systemd timers; stamps feed .zlogin. mise updates itself.
 
 set -u
 CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}"
@@ -37,11 +37,6 @@ if [ "$(uname -s)" = Linux ] && [ -d "$DOTFILES/.git" ] && command -v mise >/dev
   quiet "dotfiles pull" git -C "$DOTFILES" pull -q --ff-only &&
     (cd "$DOTFILES" && quiet "mise dotfiles apply" mise dotfiles apply) &&
     touch "$CACHE_DIR/dotfiles_last_apply"
-fi
-
-if command -v mise >/dev/null 2>&1 && stale mise_last_update 1380; then
-  quiet "mise self-update" mise self-update -y
-  quiet "mise upgrade" mise upgrade -y && touch "$CACHE_DIR/mise_last_update"
 fi
 
 # Formulae only: upgrading a cask restarts the app under you, so casks wait

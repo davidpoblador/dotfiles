@@ -9,7 +9,11 @@ minimum_release_age_excludes = [
   "opencode",
   "pi",
 ]
-auto_update = true
+# Automatic updates of mise and of every global tool, run by the
+# mise-tool-update service (mise.toml). Exact pins are never moved.
+self_update.auto = true
+tool_update.global_auto = true
+tool_update.self_update_first = true
 
 # gh keeps its token in the keychain, which mise can't read. Asking gh on each
 # request keeps API calls authenticated, and a token gh refreshes never goes stale.
