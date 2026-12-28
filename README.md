@@ -14,8 +14,8 @@ Personal dotfiles managed with [mise](https://mise.jdx.dev/) (`mise bootstrap` +
 
 ## Fresh machine setup
 
-One command on any machine (installs Homebrew on macs, installs mise, clones
-the repo, and converges everything, login shell included):
+One command on any machine (installs mise, clones the repo, and converges
+everything, login shell included):
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/davidpoblador/dotfiles/main/bootstrap.sh | bash
@@ -66,11 +66,11 @@ Brew formulae and antidote update daily via launchd/systemd timers running
   mirroring its path relative to `~`, then run `dfa`.
 - **Remove** a file: delete it from the tree and remove the leftover symlink
   from `~` yourself (there is no state database).
-- **Add a mac package**: `brew info <name>` first, then
-  `mise bootstrap packages use brew:<name>` (or `brew-cask:`) — it writes the
-  entry and installs in one step. If mise's cask shim rejects it
-  (`auto_updates`, odd artifacts), add a guarded `brew install` to the
-  bootstrap task instead.
+- **Add a mac package**: check on [formulae.brew.sh](https://formulae.brew.sh)
+  whether it is a formula or a cask, then
+  `mise bootstrap packages use brew:<name>` (or `brew-cask:`). It writes the
+  entry and installs in one step. mise installs both without the `brew`
+  command, which the macs no longer need.
 - **Add a tool**: pin it in `base/.config/mise/config.toml` (all machines) or
   `config.dev.toml` (macs).
 

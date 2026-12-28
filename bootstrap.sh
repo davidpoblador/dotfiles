@@ -1,6 +1,6 @@
 #!/bin/bash
-# ABOUTME: One-command machine bootstrap: installs Homebrew (macs) and mise,
-# ABOUTME: clones the repo, and converges. curl -fsSL <raw>/bootstrap.sh | bash
+# ABOUTME: One-command machine bootstrap: installs mise, clones the repo, and
+# ABOUTME: converges. curl -fsSL <raw>/bootstrap.sh | bash
 
 set -eu
 
@@ -13,11 +13,9 @@ esac
 
 command -v git >/dev/null 2>&1 || { echo "bootstrap: git is required" >&2; exit 1; }
 
-if [ "$MISE_ENV" = dev ] && ! command -v brew >/dev/null 2>&1 && [ ! -x /opt/homebrew/bin/brew ]; then
-  echo "bootstrap: installing Homebrew"
-  /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-fi
-[ -x /opt/homebrew/bin/brew ] && eval "$(/opt/homebrew/bin/brew shellenv)"
+# mise installs Homebrew formulae and casks itself, creating /opt/homebrew;
+# bootstrap's own steps then need its bin on PATH.
+[ "$MISE_ENV" = dev ] && export PATH="/opt/homebrew/bin:$PATH"
 
 if ! command -v mise >/dev/null 2>&1 && [ ! -x "$HOME/.local/bin/mise" ]; then
   echo "bootstrap: installing mise"
