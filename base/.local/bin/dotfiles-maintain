@@ -1,5 +1,5 @@
 #!/bin/bash
-# ABOUTME: Background maintenance: dotfiles pull (Linux) and brew daily, antidote weekly.
+# ABOUTME: Background maintenance: dotfiles pull (Linux) and Homebrew formulae (macs) daily, antidote weekly.
 # ABOUTME: Runs from launchd/systemd timers; stamps feed .zlogin. mise updates itself.
 
 set -u
@@ -41,10 +41,10 @@ fi
 
 # Formulae only: upgrading a cask restarts the app under you, so casks wait
 # for an interactive `bubu`.
-if command -v brew >/dev/null 2>&1 && stale brew_last_update 1380; then
-  quiet "brew update" brew update
-  quiet "brew upgrade" brew upgrade --formula
-  touch "$CACHE_DIR/brew_last_update"
+if [ "$(uname -s)" = Darwin ] && [ -d "$DOTFILES" ] && command -v mise >/dev/null 2>&1 &&
+  stale brew_last_update 1380; then
+  quiet "brew formulae upgrade" mise -C "$DOTFILES" bootstrap packages upgrade -m brew --yes &&
+    touch "$CACHE_DIR/brew_last_update"
 fi
 
 if [ -d "$HOME/.antidote" ] && stale antidote_last_update 10020; then
