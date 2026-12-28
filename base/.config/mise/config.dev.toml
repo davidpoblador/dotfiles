@@ -37,7 +37,6 @@ vhs = "latest"
 # after the current ones, so "latest" needs the prefix filter. tag_regex is a
 # ubi option; the github backend spells it version_prefix.
 "github:alltuner/vacant[version_prefix=vacant-v]" = "latest"
-"github:alltuner/mise-completions-sync" = "latest"
 "go:golang.org/x/tools/gopls" = "latest"
 rust-analyzer = "latest"
 # Worktree cleanup for worktree-sweep (`wt step prune`). Pinned: it is 0.x and
@@ -56,6 +55,17 @@ zig = "latest"
 RUSTC_WRAPPER = "sccache"
 SCCACHE_CACHE_SIZE = "10G"
 SCCACHE_CACHE_PROC_MACROS = "1"
+
+# Shell completions for tools whose release declares none; mise loads the
+# others from their packslip manifests on its own. Each entry applies only while
+# a mise tool provides the command. Experimental: needs mise 2026.12.20+.
+[completions]
+bun = "bun completions {shell}"
+cargo = "rustup completions {shell} cargo"
+cf = "cf complete {shell}"
+just = "just --completions {shell}"
+rustup = "rustup completions {shell} rustup"
+zoxide = { file = "completions/_zoxide", shells = ["zsh"] }
 
 # Agent skills, linked into ~/.agents/skills (Codex, pi, opencode, Gemini CLI)
 # and ~/.claude/skills (Claude Code). See SKILLS.md.

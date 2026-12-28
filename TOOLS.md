@@ -235,7 +235,6 @@ Dev profile only:
 | gcloud | Google Cloud SDK |
 | gemini-cli | Google Gemini CLI (declared `npm:@google/gemini-cli`; the bare registry alias fails to build node-pty) |
 | gopls | Go language server |
-| mise-completions-sync | Auto-sync mise tool completions to zsh |
 | mongosh | MongoDB shell |
 | opencode | Open-source terminal coding agent |
 | prek | Git hook manager (pre-commit alternative) |

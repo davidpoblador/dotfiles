@@ -22,9 +22,6 @@ export XDG_CACHE_HOME="${XDG_CACHE_HOME:-$HOME/.cache}"
 # fzf config file (theme, defaults)
 [[ -f "${XDG_CONFIG_HOME}/fzf/config" ]] && export FZF_DEFAULT_OPTS_FILE="${XDG_CONFIG_HOME}/fzf/config"
 
-# Mise-generated completions
-fpath=(${XDG_DATA_HOME}/mise-completions/zsh $fpath)
-
 
 ###########################################################
 # SDK Configuration                                       #
@@ -503,13 +500,11 @@ else
   alias ports='lsof -iTCP -sTCP:LISTEN -n -P'
 fi
 
-# Tool completions installed as lazy-autoloaded fpath functions. uv ships a
-# ~6800-line completion; autoloading defers that parse until first use instead
-# of sourcing it into every shell. Runs after mise activate so the -nt check
-# sees the tool's binary rather than the shim (a link to mise itself).
-ensure_completion uv uv generate-shell-completion zsh
-ensure_completion uvx uvx --generate-shell-completion zsh
+# Completions for tools mise doesn't install (mise loads its own tools'),
+# as lazy-autoloaded fpath functions. Runs after mise activate so the -nt
+# check sees the tool's binary rather than a shim.
 ensure_completion rex rex completion zsh
+ensure_completion kubectl kubectl completion zsh
 
 # Google Cloud SDK completions. The SDK is mise-managed, and mise exports its
 # install dir as CLOUDSDK_ROOT_DIR, saving a `mise where gcloud` per shell.
