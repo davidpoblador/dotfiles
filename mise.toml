@@ -440,7 +440,7 @@ fi
 killall SystemUIServer 2>/dev/null || true
 
 # Allow mosh-server through the application firewall. Rules bind to the
-# resolved Cellar binary, so brew upgrades invalidate them; re-adding the
+# resolved Cellar binary, so formula upgrades invalidate them; re-adding the
 # current path on every bootstrap keeps mosh reachable. Needs sudo, so it
 # is skipped when no credentials are available (non-interactive runs).
 MOSH_SERVER="$(command -v mosh-server || true)"

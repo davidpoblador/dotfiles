@@ -31,7 +31,7 @@ Platform notes:
 - **macOS**: sign in to the App Store first (`mas` cannot accept first-time
   licenses non-interactively). To mosh into the Mac, the bootstrap task allows
   `mosh-server` through the application firewall automatically, using the
-  resolved binary path since brew upgrades invalidate path-bound rules; it
+  resolved binary path since formula upgrades invalidate path-bound rules; it
   needs sudo, so run `mise bootstrap --only task` interactively once if mosh
   connections fail after a mosh upgrade.
 - **Linux**: system packages (zsh, mosh, keychain) come from apt via

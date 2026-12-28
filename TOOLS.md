@@ -4,8 +4,13 @@
 
 Declared in `mise.dev.toml` (`[bootstrap.packages]`), installed by
 `mise bootstrap` on macs. Add one with `mise bootstrap packages use
-brew:<name>` (or `brew-cask:`) after checking `brew info <name>`; remove with
+brew:<name>` (or `brew-cask:`) after checking the name on formulae.brew.sh; remove with
 `packages prune` after deleting the entry.
+
+Macs have no `brew` command: mise installs formulae and casks itself. On a mac
+that had Homebrew installed, `/opt/homebrew/bin/brew` is deleted so nothing runs
+it by accident (`git -C /opt/homebrew checkout bin/brew` restores it). Never
+run Homebrew's uninstaller: it deletes the prefix that mise installs into.
 
 #### Shell and terminal
 
@@ -154,19 +159,20 @@ skips the `vacant-js-*` and `vacant-py-*` tags, which publish no binaries.
 
 `mise bootstrap packages prune` judges against the *current* formula metadata,
 so it also surfaces dependencies that a locally installed formula still links
-but its formula no longer declares. `brew outdated` stays silent about these,
+but its formula no longer declares. `packages upgrade` leaves these alone,
 because the version is unchanged and only the dependency graph moved.
 
 When prune lists a library you didn't install directly, check what still needs
-it before doing anything:
+it before doing anything. Each installed formula records its runtime
+dependencies in its install receipt:
 
 ```bash
-brew uses --installed <formula>
+rg -l '"full_name": ?"<formula>"' /opt/homebrew/Cellar/*/*/INSTALL_RECEIPT.json
 ```
 
-If something does, that parent is a stale build: `brew reinstall <parent>`
-rebuilds it against the current dependencies, after which the library really is
-an orphan and comes off cleanly. `the_silver_searcher` had been built against
+If something does, that parent is a stale build: keep the library until the
+parent's next upgrade rebuilds it against the current dependencies, after which
+the library really is an orphan and comes off cleanly. `the_silver_searcher` had been built against
 `pcre` while the formula had moved to `pcre2`, and `cairo` against
 `python-setuptools` which it no longer needs.
 
@@ -542,7 +548,7 @@ Install Helium through the cask, not by hand. Adopting a hand-installed
 (`chgrp: Operation not permitted` on every file); move the app to the Trash in
 Finder and install the cask instead. The profile lives in
 `~/Library/Application Support/net.imput.helium`, so nothing is lost. Never
-`brew uninstall --zap helium-browser`: the zap deletes that profile.
+zap `helium-browser` (Homebrew's `--zap` uninstall): the zap deletes that profile.
 
 #### Sharing the browser with an agent-only host
 
@@ -635,7 +641,7 @@ it ticks "Enable Remote Automation" in Safari's Develop menu.
 ### Rex setup
 
 Rex has no Homebrew cask, so it cannot go in `[bootstrap.packages]` and a fresh
-mac needs these steps by hand. (`brew info rex` is Rexify, an unrelated
+mac needs these steps by hand. (The `rex` formula is Rexify, an unrelated
 Perl tool. Don't install it.)
 
 1. Install **Rex Beta.app** from Superlogical into `/Applications` (no public
