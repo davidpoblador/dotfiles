@@ -30,7 +30,4 @@ mise -C ~ upgrade -y "${now[@]}" claude
 mise -C ~ upgrade -y ${age[@]+"${age[@]}"}
 
 mise -C ~/repos/dotfiles bootstrap packages upgrade --yes
-# mise leaves the casks that Homebrew itself installed to Homebrew.
-command -v brew >/dev/null 2>&1 || exit "$failed"
-brew upgrade --cask --yes
 exit "$failed"

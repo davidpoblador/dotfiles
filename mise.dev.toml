@@ -1,6 +1,13 @@
 # ABOUTME: mise bootstrap config for dev machines (macs), loaded when MISE_ENV=dev.
 # ABOUTME: Declares Homebrew formulae/casks and Mac App Store apps; run `mise bootstrap`.
 
+# A cask's first install takes over an app already in /Applications instead of
+# replacing it, so a running app keeps its privacy permissions. A non-self-
+# updating app is taken over only when identical to the download; otherwise
+# the install fails and leaves it alone.
+[bootstrap.brew]
+adopt = true
+
 [bootstrap.packages]
 #
 # Shell, terminal, and dotfile plumbing
@@ -98,12 +105,8 @@
 # Productivity / end-user apps (casks)
 #
 "brew-cask:bitwarden" = "latest"                     # password manager
-# Take over a hand-installed Blender.app instead of replacing it: the install
-# fails, and leaves the app alone, when it differs from the cask
-"brew-cask:blender" = { version = "latest", adopt = true } # 3D scenes and renders (the add-kit blender recipe)
-# Self-updating: adopt an existing Docker.app as-is rather than replace it
-# (replacing would stop a running engine)
-"brew-cask:docker-desktop" = { version = "latest", adopt = true } # docker engine + CLI (completions wired in .zshrc)
+"brew-cask:blender" = "latest"                       # 3D scenes and renders (the add-kit blender recipe)
+"brew-cask:docker-desktop" = "latest"                # docker engine + CLI (completions wired in .zshrc)
 "brew-cask:font-jetbrains-mono-nerd-font" = "latest"
 "brew-cask:gitkraken-cli" = "latest"                 # GitKraken terminal UI
 "brew-cask:ngrok" = "latest"                         # tunnels to local servers

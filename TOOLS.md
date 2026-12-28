@@ -353,7 +353,7 @@ All plugins except zsh-defer are lazy-loaded with `kind:defer`.
 | `dfb` | `mise bootstrap --yes --skip-dirty` (full converge) |
 | `dfa` | `mise dotfiles apply` (repo-scoped) |
 | `dfc` | `cd ~/repos/dotfiles` |
-| `bubu` | `mise self-update` and `mise upgrade claude` (both skip the one-day release-age hold), `mise upgrade` (global tools), `mise bootstrap packages upgrade` (formulae, casks and App Store apps), then `brew upgrade --cask` for the casks Homebrew itself installed; `bubu --now` makes the other tools skip it too, for an urgent fix |
+| `bubu` | `mise self-update` and `mise upgrade claude` (both skip the one-day release-age hold), `mise upgrade` (global tools), `mise bootstrap packages upgrade` (formulae, casks and App Store apps); `bubu --now` makes the other tools skip it too, for an urgent fix |
 | `apu` | `sudo apt update` (Linux) |
 | `apg` | `sudo apt upgrade` (Linux) |
 
@@ -488,6 +488,25 @@ install it and `mise packages prune` on the laptop doesn't remove it:
 [bootstrap.packages]
 "brew-cask:helium-browser" = "latest"
 ```
+
+The same file holds the laptop's other machine-only entries; recreate them
+when the laptop is set up again:
+
+```toml
+"brew-cask:openlogi" = "latest"    # Logitech HID++ device app
+"brew:livekit" = "latest"          # craftriver's call dev server; no macOS release binary
+"brew:syncthing" = "latest"        # ~/sync; the other macs run it in Docker
+
+[bootstrap.services.syncthing]
+scope = "user"
+command = "/opt/homebrew/opt/syncthing/bin/syncthing --no-browser --no-restart"
+description = "Syncthing (~/sync)"
+restart = "always"
+```
+
+Syncthing keeps its identity and database in
+`~/Library/Application Support/Syncthing`; keep that directory when the
+service changes, or the laptop becomes a new device to its peers.
 
 The `browse` CLI comes from mise on every mac: `http:browse`, the native
 binary from npm's `@opencode/browse-darwin-arm64` package. The
