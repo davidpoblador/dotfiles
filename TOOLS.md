@@ -493,7 +493,7 @@ when the laptop is set up again:
 
 ```toml
 "brew-cask:openlogi" = "latest"    # Logitech HID++ device app
-"brew:livekit" = "latest"          # craftriver's call dev server; no macOS release binary
+"brew:livekit" = "latest"          # call dev server; no macOS release binary
 "brew:syncthing" = "latest"        # ~/sync; the other macs run it in Docker
 
 [bootstrap.services.syncthing]
