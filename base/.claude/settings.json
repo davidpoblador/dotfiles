@@ -161,6 +161,16 @@
         ]
       }
     ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/leftover-commands.sh"
+          }
+        ]
+      }
+    ],
     "Stop": [
       {
         "hooks": [
