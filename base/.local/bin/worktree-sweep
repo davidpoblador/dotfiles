@@ -1,11 +1,12 @@
 #!/bin/bash
 # ABOUTME: Removes merged worktrees and branches in every repo under ~/repos/[<group>/]<repo>
-# ABOUTME: with worktrunk's `wt step prune`. Run by hand or by agents after a merge.
+# ABOUTME: with `wt step prune`, then the Python bytecode of folders that are gone.
 #
-# prune removes a worktree or branch only when its content is already in the
-# default branch, and skips locked worktrees (Claude locks the ones its live
-# sessions use), dirty ones and anything younger than a day. Lock a worktree
-# that must stay: git worktree lock --reason "<why>" <path>.
+# Run by hand or by agents after a merge. prune removes a worktree or branch
+# only when its content is already in the default branch, and skips locked
+# worktrees (Claude locks the ones its live sessions use), dirty ones and
+# anything younger than a day. Lock a worktree that must stay:
+# git worktree lock --reason "<why>" <path>.
 #
 # --dry-run lists what would go without touching anything.
 
@@ -34,3 +35,37 @@ for repo in "$HOME"/repos/*/ "$HOME"/repos/*/*/; do
 	git -C "$repo" remote get-url origin >/dev/null 2>&1 && git -C "$repo" fetch --quiet origin
 	wt -C "$repo" step prune --foreground ${dry_run[@]+"${dry_run[@]}"}
 done
+
+# Python mirrors every source folder under PYTHONPYCACHEPREFIX (.zshenv sets
+# it) and never cleans up, so a deleted worktree leaves its bytecode there.
+# Runs last because a walk over a large cache takes minutes. Only .pyc files
+# (and the .pyc.<number> ones Python writes first) go, then empty folders. A
+# source on an unmounted volume looks deleted, which costs only a recompile.
+sweep_pycache() {
+	local cache root orphans dir
+	cache="$(cd "${PYTHONPYCACHEPREFIX:-/nonexistent}" 2>/dev/null && pwd -P)" || return 0
+	root="$(cd "$HOME/.cache" 2>/dev/null && pwd -P)" || return 0
+	case "$cache" in
+		"$root"/?*) ;;
+		*) return 0 ;;
+	esac
+
+	echo "== python bytecode of deleted folders"
+	orphans="$(mktemp)" || return 1
+	# Deepest first, so a folder is empty by the time rmdir reaches it.
+	find "$cache" -mindepth 1 -depth -type d -print0 2>/dev/null |
+		while IFS= read -r -d '' dir; do
+			[ -d "${dir#"$cache"}" ] || printf '%s\0' "$dir"
+		done >"$orphans"
+	echo "$(tr -dc '\0' <"$orphans" | wc -c | tr -d ' ') folders without a source"
+
+	# Errors are hidden: files can vanish meanwhile, and rmdir refuses a folder
+	# that still holds something else.
+	if [ ${#dry_run[@]} -eq 0 ] && [ -s "$orphans" ]; then
+		xargs -0 sh -c 'find "$@" -maxdepth 1 -type f \
+			\( -name "*.pyc" -o -name "*.pyc.[0-9]*" \) -delete' sh <"$orphans" 2>/dev/null
+		xargs -0 rmdir <"$orphans" 2>/dev/null
+	fi
+	rm -f "$orphans"
+}
+sweep_pycache
