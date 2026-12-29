@@ -230,7 +230,7 @@ Dev profile only:
 
 | Tool | Description |
 |---|---|
-| actionlint | GitHub Actions linter |
+| arbitre | GitHub Actions linter and local runner (maintained actionlint fork) |
 | awscli | AWS CLI |
 | cf | Cloudflare CLI |
 | age | File encryption (fnox identity format) |
