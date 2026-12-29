@@ -692,7 +692,9 @@ such as Claude Code's `/voice`, can hear you. It opens the microphone only while
 a program on the remote machine records, shows a notification, and stops after
 2 minutes. Any program there that can record can open it. To turn it on, put
 the Rex server's address in `~/.config/rex-mic/host`. To turn it off, delete
-that file and run `pkill -f 'bin/rex-mic$'`. Remove the tool when Rex for Mac
+that file and run `pkill -f 'bin/rex-mic$'`. macOS sometimes makes the silent Rex
+Microphone the default input; list the microphones to use then in
+`~/.config/rex-mic/inputs`, one name per line, best first. Remove the tool when Rex for Mac
 can send its own microphone.
 
 ### ArtCraft Crafting Apps
