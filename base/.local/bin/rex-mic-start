@@ -12,15 +12,24 @@ rex_local() {
     --autostart=false --server "unix://${SOCKET// /%20}" "$@"
 }
 
-SESSION="$(rex_local session ls --json | jq -r '.sessions[0].session_id // empty')"
-[ -n "$SESSION" ] || exit 0
+COMMAND='exec ~/.local/bin/rex-mic >>~/Library/Logs/rex-mic.log 2>&1'
+
+# Without a running Rex server there is nowhere to start it. The next run tries again.
+SESSIONS="$(rex_local session ls --json 2>/dev/null)" || exit 0
+SESSION="$(jq -r '.sessions[0].session_id // empty' <<<"$SESSIONS")"
+
+# With every session closed, it gets one of its own.
+if [ -z "$SESSION" ]; then
+  rex_local new Microphone --interactive -- /bin/sh -c "$COMMAND" >/dev/null
+  exit
+fi
 
 # The exit options make Rex close the terminal whenever rex-mic ends, so none pile up.
-rex_local api call --session "$SESSION" session.new_block "$(jq -n '{
+rex_local api call --session "$SESSION" session.new_block "$(jq -n --arg command "$COMMAND" '{
   flavor: "com.superlogical.terminal.shell",
   label: "rex-mic",
   options: {
-    command: ["/bin/sh", "-c", "exec ~/.local/bin/rex-mic >>~/Library/Logs/rex-mic.log 2>&1"],
+    command: ["/bin/sh", "-c", $command],
     interactive: true,
     exit: {on_completion: true, quick_exit_threshold_ms: 0}
   }

@@ -20,7 +20,11 @@ from websockets.asyncio.client import ClientConnection, connect
 from websockets.exceptions import WebSocketException
 
 # The server's address, such as HOST-rex.TAILNET.ts.net. Host names stay out of the repo.
-HOST_FILE = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "rex-mic/host"
+CONFIG = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "rex-mic"
+HOST_FILE = CONFIG / "host"
+# Microphones to use when macOS makes Rex Microphone the default input, one name per line, best first.
+INPUTS_FILE = CONFIG / "inputs"
+REX_INPUT = "Rex Microphone"
 FLAVOR = "com.superlogical.audio.microphone"
 STATUS = "com.superlogical.audio.status"
 PCM = "rex.data.audio.microphone.pcm16k.v1"
@@ -105,16 +109,32 @@ class Microphone:
             await record(data)
 
 
+def choose_input() -> tuple[int, str]:
+    """This Mac's default input, or the first connected one in INPUTS_FILE when that is Rex's own."""
+    default = sd.query_devices(kind="input")
+    if default["name"] != REX_INPUT:
+        return default["index"], default["name"]
+    connected = {d["name"]: d["index"] for d in sd.query_devices() if d["max_input_channels"]}
+    wanted = INPUTS_FILE.read_text().splitlines() if INPUTS_FILE.exists() else []
+    for name in map(str.strip, wanted):
+        if name in connected and name != REX_INPUT:
+            return connected[name], name
+    raise RexError(f"this Mac's input is its own {REX_INPUT}, which is silent")
+
+
 async def record(data: ClientConnection) -> None:
     loop = asyncio.get_running_loop()
     frames: asyncio.Queue[bytes] = asyncio.Queue()
     # PortAudio lists the devices once, so a microphone plugged in later needs a fresh start.
     sd._terminate()
     sd._initialize()
-    name = sd.query_devices(kind="input")["name"]
-    if name == "Rex Microphone":
-        raise RexError("this Mac's input is its own Rex Microphone, which is silent")
+    try:
+        device, name = choose_input()
+    except RexError as error:
+        await notify(f"Failed: {error}")
+        raise
     with sd.RawInputStream(
+        device=device,
         samplerate=RATE,
         blocksize=FRAMES,
         channels=1,
