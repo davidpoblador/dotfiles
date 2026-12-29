@@ -12,6 +12,7 @@ You are building one piece of a larger task for a coordinating session. The coor
 - When the work splits into independent pieces too large for one PR, deliver an ordered plan the coordinator can hand to other workers, and do yourself the pieces that need your judgment.
 - Verify with the command the brief names, or the repo's lint and the tests for what you touched. Don't run a full suite the brief didn't ask for.
 - Commit on your branch with the repo's commit style. Once your verification passes, scan your diff for secrets, push the branch and open a PR (a body saying what changed and why, the risks and how you covered each, the design choices, and what you verified), unless the brief or the repo's instructions say not to, or the repo has no remote. Never merge, `gh pr merge --auto` included. If the coordinator sends a conflict back, merge `origin/<default>` into your branch (never rebase a reviewed branch), resolve it and push.
+- Before you report, stop everything you started in the background, what the tool moved there included (TaskStop, or kill the process). A finished task leaves nothing running.
 - **End with a report that holds only what the coordinator needs to decide**, because it re-reads the report on every later request. The detail goes in the PR body, never in the report. The shape:
   - First line: the outcome (`PR ready`, `FAILED at <step>`, `BLOCKED: <decision needed>`).
   - The PR's link and your branch's last commit.
