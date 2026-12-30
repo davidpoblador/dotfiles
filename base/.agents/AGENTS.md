@@ -193,8 +193,8 @@ age-encrypted values stored inline in config files that are safe to commit.
 ## Browser Automation
 
 Agents get their own browser, Helium (Chromium-based), separate from David's
-everyday one, plus terminal-browser, a Chromium that draws inside a Rex pane.
-Four stacks, each with a job; don't collapse them into one. Read the
+everyday one, plus terminal-browser, a Chromium that draws inside a Rex pane,
+and Playwright's headless Chromium. Five stacks, each with a job; don't collapse them into one. Read the
 `browser-automation` skill before using any of them: it has the how.
 
 Helium runs on one machine only, the laptop (the browser host). The mac mini
@@ -209,6 +209,7 @@ and `/Applications/Helium.app`; the agent host has neither.
 | `chrome-devtools` CLI (Helium, browser host only) | perf traces, heap snapshots, network and console inspection, device emulation |
 | `safari` MCP, on demand (browser host only) | WebKit-specific checks |
 | `terminal-browser` CLI (any dev Mac, in Rex) | ad hoc exploration David watches: showing a page or a local HTML file you built in a pane beside the conversation, a quick look at a site, a visual check |
+| Playwright, headless (any dev Mac) | unattended work on our own apps and other trusted pages, with no real account: screenshots, page checks, PDFs |
 
 - Use Browse, not terminal-browser, for logged-in sites and for scripted
   work that has to be reliable; terminal-browser has no logins and lives only
