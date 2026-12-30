@@ -63,6 +63,15 @@ process_type = "Background"
 stdout_path = "~/Library/Logs/dotfiles-maintain.log"
 stderr_path = "~/Library/Logs/dotfiles-maintain.log"
 
+# Size log, agents' scratch folder, merged worktrees, unused mise tools
+[bootstrap.macos.launchd.agents.disk-upkeep]
+program = "~/.local/bin/disk-upkeep"
+start_interval = 21600
+run_at_load = true
+process_type = "Background"
+stdout_path = "~/Library/Logs/disk-upkeep.log"
+stderr_path = "~/Library/Logs/disk-upkeep.log"
+
 # Shares the Browse relay with an agent-only host; a no-op unless
 # ~/.config/browse-share/host names one (see TOOLS.md)
 [bootstrap.macos.launchd.agents.browse-share]

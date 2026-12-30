@@ -1,0 +1,193 @@
+#!/bin/bash
+# ABOUTME: Keeps a Mac's disk from filling: logs sizes and cleans the agents' scratch folder daily,
+# ABOUTME: sweeps merged worktrees and unused mise tools weekly, mails when free space drops.
+#
+# launchd starts it every 6 hours; stamps decide what is due. --dry-run does
+# the cleanup steps at once and only prints what would go.
+
+set -u
+export PATH="$HOME/.local/bin:$HOME/.local/share/mise/shims:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+# Match the shell's (.zshenv), which launchd doesn't read.
+export MISE_ENV=dev PYTHONPYCACHEPREFIX="$HOME/.cache/pycache"
+# Byte order, so that the name check below means plain ASCII.
+export LC_ALL=C
+# A fetch without a login must fail, not wait for a password.
+export GIT_TERMINAL_PROMPT=0
+export GIT_SSH_COMMAND="ssh -o BatchMode=yes -o ConnectTimeout=20 -o ServerAliveInterval=20 -o ServerAliveCountMax=3"
+
+SCRATCH="${DISK_UPKEEP_SCRATCH:-/private/tmp/agents}"
+QUIET_DAYS=3
+STATE="${DISK_UPKEEP_STATE:-$HOME/.local/state/disk-upkeep}"
+SIZES="$STATE/sizes.tsv"
+MAIL="$STATE/unsent-mail"
+LOW_GB=60
+DROP_GB=20
+
+dry_run=0
+case "${1:-}" in
+	--dry-run) dry_run=1 ;;
+	"") ;;
+	*) echo "usage: disk-upkeep [--dry-run]" >&2; exit 2 ;;
+esac
+
+log() { printf '%s %s\n' "$(date '+%F %T')" "$*"; }
+
+# due <stamp> <minutes>: true if the stamp is missing or older
+due() {
+	[ ! -f "$STATE/$1" ] || [ -n "$(find "$STATE/$1" -mmin +"$2")" ]
+}
+
+# limit <seconds> <command...>: stops the command and its children after that time
+limit() {
+	perl -e '
+		my $seconds = shift;
+		my $pid = fork // die "fork: $!";
+		if (!$pid) { setpgrp; exec @ARGV or exit 127 }
+		$SIG{ALRM} = sub { print STDERR "stopped after $seconds s: @ARGV\n"; kill "TERM", -$pid };
+		alarm $seconds;
+		waitpid $pid, 0;
+		exit($? ? 1 : 0)' "$@"
+}
+
+# in_use <entry>: 0 if a process has it open or a volume is mounted on or in
+# it, 3 if not. Any other status means the check itself failed. The shell
+# stands in the scratch folder, so a list without that folder is not complete.
+in_use() {
+	local open mounts
+	open="$(lsof -n -P -w -u "$(id -u)" -F n 2>/dev/null | sed -n 's|^n/|/|p')"
+	mounts="$(mount | sed -n 's|^.* on \(/.*\) (.*$|\1|p')"
+	[ -n "$mounts" ] || return 2
+	printf '%s\n' "$open" "$mounts" | awk -v p="$1" -v here="$SCRATCH" '
+		$0 == here { complete = 1 }
+		$0 == p || index($0, p "/") == 1 { used = 1 }
+		END { exit used ? 0 : complete ? 3 : 2 }'
+}
+
+# Deletes the entries of the scratch folder where nothing changed for
+# QUIET_DAYS and that no process has open. An entry that can't be read in full,
+# or a failed check, means it stays.
+clean_scratch() {
+	local entry name recent
+	if [ -L "$SCRATCH" ] || { [ -e "$SCRATCH" ] && { [ ! -d "$SCRATCH" ] || [ ! -O "$SCRATCH" ]; }; }; then
+		log "left alone: $SCRATCH is not a real folder of this user"
+		return 1
+	fi
+	mkdir -p "$SCRATCH" || return 1
+	cd "$SCRATCH" || return 1
+	for entry in "$SCRATCH"/* "$SCRATCH"/.[!.]* "$SCRATCH"/..?*; do
+		[ -e "$entry" ] || [ -L "$entry" ] || continue
+		name="${entry##*/}"
+		# lsof escapes unusual characters, so such a name can't be checked.
+		case "$name" in
+			*[!A-Za-z0-9._\ +,@=-]*) log "keep $entry: unusual name"; continue ;;
+		esac
+		recent="$(find "$entry" -xdev \( -mtime -"$QUIET_DAYS" -o -ctime -"$QUIET_DAYS" -o -type s \) -print -quit 2>/dev/null)" ||
+			{ log "keep $entry: can't read all of it"; continue; }
+		[ -z "$recent" ] || continue
+		in_use "$entry"
+		case $? in
+			3) ;;
+			0) log "keep $entry: in use"; continue ;;
+			*) log "keep $entry: can't tell if it is in use"; continue ;;
+		esac
+		if [ "$dry_run" = 1 ]; then
+			log "would delete $entry"
+			continue
+		fi
+		# Nothing can be removed from a read-only folder.
+		find "$entry" -xdev -type d ! -perm -700 -exec chmod u+rwx {} + 2>/dev/null
+		if rm -rfx "$entry"; then log "deleted $entry"; else log "could not delete $entry"; fi
+	done
+}
+
+free_gb() { df -k /System/Volumes/Data | awk 'NR == 2 { print int($4 / 1048576) }'; }
+
+# Adds one row per folder: date, folder, GB. du counts APFS clones once per
+# copy, so the rows show what grows, and only "free" says how full the disk is.
+log_sizes() {
+	local now free before rows last dir
+	now="$(date '+%F %T')"
+	free="$(free_gb)"
+	[ -n "$free" ] || { log "df gave no free space"; return 1; }
+	last="$(awk -F '\t' '$2 == "free" { d = $1 } END { print d }' "$SIZES" 2>/dev/null)"
+	before="$(awk -F '\t' '$2 == "free" { g = $3 } END { print g }' "$SIZES" 2>/dev/null)"
+	rows="$(
+		printf '%s\tfree\t%s\n' "$now" "$free"
+		for dir in /private/tmp "$(getconf DARWIN_USER_TEMP_DIR)" \
+			"$HOME/repos" "$HOME/.claude/projects" "$HOME/.codex" \
+			"$HOME/.cache/pycache" "$HOME/.cache/uv" "$HOME/.cache/image-test-environments" \
+			"$HOME/.local/share/mise" "$HOME/.local/share/uv" "$HOME/.cargo" "$HOME/.rustup" \
+			"$HOME/.bun" "$HOME/.npm" "$HOME/Library/Caches" "$HOME/Library/Developer" "$HOME/Library/Logs"; do
+			[ -d "$dir" ] || continue
+			du -sk "$dir" 2>/dev/null |
+				awk -v now="$now" -v dir="${dir%/}" '{ printf "%s\t%s\t%.1f\n", now, dir, $1 / 1048576 }'
+		done
+	)"
+
+	# Once when it goes under the limit, not every day that it stays there.
+	if { [ "$free" -lt "$LOW_GB" ] && [ "${before:-$LOW_GB}" -ge "$LOW_GB" ]; } ||
+		{ [ -n "$before" ] && [ $((before - free)) -gt "$DROP_GB" ]; }; then
+		{
+			echo "Free space on $(hostname -s): $free GB."
+			[ -z "$before" ] || echo "On $last: $before GB."
+			echo
+			echo "Folders that grew since then (GB):"
+			printf '%s\n' "$rows" | awk -F '\t' -v last="$last" '
+				NR == FNR { if ($1 == last) was[$2] = $3; next }
+				$2 != "free" && ($2 in was) && $3 - was[$2] >= 0.5 {
+					printf "+%.1f\t%s (%.1f now)\n", $3 - was[$2], $2, $3
+				}' "$SIZES" - 2>/dev/null | sort -rn
+			echo
+			echo "All sizes: $SIZES"
+			echo
+		} >>"$MAIL"
+	fi
+	printf '%s\n' "$rows" >>"$SIZES"
+	log "sizes logged, $free GB free"
+}
+
+# The mail stays on disk until it is sent, so the next run tries again.
+send_mail() {
+	[ -s "$MAIL" ] || return 0
+	if uvx selfmail -s "Disk upkeep on $(hostname -s)" <"$MAIL"; then
+		rm -f "$MAIL"
+	else
+		log "the mail was not sent"
+		return 1
+	fi
+}
+
+if [ "$dry_run" = 1 ]; then
+	(clean_scratch)
+	mise -C "$HOME" prune --dry-run
+	worktree-sweep --dry-run
+	exit
+fi
+
+mkdir -p "$STATE"
+[ -f "$SIZES" ] || : >"$SIZES"
+# Daily work and its mail first, so that a slow sweep can't hold them back.
+if due daily 1380; then
+	(clean_scratch)
+	log_sizes && touch "$STATE/daily"
+fi
+send_mail
+if due weekly 10020; then
+	failed=""
+	limit 1800 mise -C "$HOME" prune --yes || failed="mise prune"
+	limit 7200 worktree-sweep || failed="${failed:+$failed, }worktree-sweep"
+	if [ -z "$failed" ]; then
+		touch "$STATE/weekly"
+		rm -f "$STATE/weekly-failed"
+		log "weekly cleanup done, $(free_gb) GB free"
+	else
+		log "weekly cleanup failed: $failed"
+		# One mail per series of failures; every run tries again.
+		if [ ! -e "$STATE/weekly-failed" ]; then
+			touch "$STATE/weekly-failed"
+			printf 'The weekly cleanup failed on %s: %s. Log: ~/Library/Logs/disk-upkeep.log\n\n' \
+				"$(hostname -s)" "$failed" >>"$MAIL"
+			send_mail
+		fi
+	fi
+fi
