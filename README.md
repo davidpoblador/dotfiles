@@ -62,11 +62,12 @@ On macs, `disk-upkeep` keeps the disk from filling (`disk-upkeep --dry-run`
 shows what would go):
 
 - daily: deletes entries in `/tmp/agents`, the agents' scratch folder, where
-  nothing changed for 3 days and that no process has open
+  nothing changed for 3 days and that is not in use
 - daily: adds free space and folder sizes to
   `~/.local/state/disk-upkeep/sizes.tsv`, and sends a mail with `selfmail` when
   free space goes under 60 GB or falls more than 20 GB since the last entry
-- weekly: runs `mise prune` and `worktree-sweep`
+- weekly: runs `mise prune` and `worktree-sweep`, and sends a mail when one
+  fails
 
 Its log is `~/Library/Logs/disk-upkeep.log`.
 

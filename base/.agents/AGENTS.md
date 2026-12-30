@@ -148,7 +148,7 @@ Fix root causes, not symptoms: no workaround in place of understanding the bug, 
 ## Temporary files
 
 - Put temporary work (clones, test folders, captures, one-off scripts) in the scratch folder your harness gives you, or else in a named folder under `/tmp/agents/` (`mkdir -p /tmp/agents`, then `mktemp -d /tmp/agents/<task>.XXXXXX`). Never put it loose in `/tmp` or `$TMPDIR`: nothing cleans those.
-- A daily job deletes whatever in `/tmp/agents` has not changed for 3 days, uncommitted work included. Keep anything you need for longer in the repo or another lasting place.
+- On Macs, a daily job deletes whatever in `/tmp/agents` has not changed for 3 days, uncommitted work included. Keep anything you need for longer in the repo or another lasting place.
 - Delete your temporary folders when the task ends.
 
 ## Python

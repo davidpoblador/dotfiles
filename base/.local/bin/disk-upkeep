@@ -13,6 +13,7 @@ export MISE_ENV=dev PYTHONPYCACHEPREFIX="$HOME/.cache/pycache"
 export LC_ALL=C
 # A fetch without a login must fail, not wait for a password.
 export GIT_TERMINAL_PROMPT=0
+export GIT_SSH_COMMAND="ssh -o BatchMode=yes -o ConnectTimeout=20 -o ServerAliveInterval=20 -o ServerAliveCountMax=3"
 
 SCRATCH="${DISK_UPKEEP_SCRATCH:-/private/tmp/agents}"
 QUIET_DAYS=3
@@ -36,22 +37,43 @@ due() {
 	[ ! -f "$STATE/$1" ] || [ -n "$(find "$STATE/$1" -mmin +"$2")" ]
 }
 
+# limit <seconds> <command...>: stops the command and its children after that time
+limit() {
+	perl -e '
+		my $seconds = shift;
+		my $pid = fork // die "fork: $!";
+		if (!$pid) { setpgrp; exec @ARGV or exit 127 }
+		$SIG{ALRM} = sub { print STDERR "stopped after $seconds s: @ARGV\n"; kill "TERM", -$pid };
+		alarm $seconds;
+		waitpid $pid, 0;
+		exit($? ? 1 : 0)' "$@"
+}
+
+# in_use <entry>: 0 if a process has it open or a volume is mounted on or in
+# it, 3 if not. Any other status means the check itself failed. The shell
+# stands in the scratch folder, so a list without that folder is not complete.
+in_use() {
+	local open mounts
+	open="$(lsof -n -P -w -u "$(id -u)" -F n 2>/dev/null | sed -n 's|^n/|/|p')"
+	mounts="$(mount | sed -n 's|^.* on \(/.*\) (.*$|\1|p')"
+	[ -n "$mounts" ] || return 2
+	printf '%s\n' "$open" "$mounts" | awk -v p="$1" -v here="$SCRATCH" '
+		$0 == here { complete = 1 }
+		$0 == p || index($0, p "/") == 1 { used = 1 }
+		END { exit used ? 0 : complete ? 3 : 2 }'
+}
+
 # Deletes the entries of the scratch folder where nothing changed for
 # QUIET_DAYS and that no process has open. An entry that can't be read in full,
 # or a failed check, means it stays.
 clean_scratch() {
-	local open entry name recent
+	local entry name recent
 	if [ -L "$SCRATCH" ] || { [ -e "$SCRATCH" ] && { [ ! -d "$SCRATCH" ] || [ ! -O "$SCRATCH" ]; }; }; then
 		log "left alone: $SCRATCH is not a real folder of this user"
 		return 1
 	fi
 	mkdir -p "$SCRATCH" || return 1
-	# lsof exits 1 on harmless warnings, so an empty list is the failure.
-	open="$(lsof -n -P -w -u "$(id -u)" -F n 2>/dev/null | sed -n 's|^n/|/|p')"
-	if [ -z "$open" ]; then
-		log "scratch: lsof listed nothing, so nothing goes"
-		return 1
-	fi
+	cd "$SCRATCH" || return 1
 	for entry in "$SCRATCH"/* "$SCRATCH"/.[!.]* "$SCRATCH"/..?*; do
 		[ -e "$entry" ] || [ -L "$entry" ] || continue
 		name="${entry##*/}"
@@ -62,10 +84,12 @@ clean_scratch() {
 		recent="$(find "$entry" -xdev \( -mtime -"$QUIET_DAYS" -o -ctime -"$QUIET_DAYS" -o -type s \) -print -quit 2>/dev/null)" ||
 			{ log "keep $entry: can't read all of it"; continue; }
 		[ -z "$recent" ] || continue
-		if printf '%s\n' "$open" | awk -v p="$entry" '$0 == p || index($0, p "/") == 1 { f = 1 } END { exit !f }'; then
-			log "keep $entry: a process has it open"
-			continue
-		fi
+		in_use "$entry"
+		case $? in
+			3) ;;
+			0) log "keep $entry: in use"; continue ;;
+			*) log "keep $entry: can't tell if it is in use"; continue ;;
+		esac
 		if [ "$dry_run" = 1 ]; then
 			log "would delete $entry"
 			continue
@@ -115,7 +139,8 @@ log_sizes() {
 				}' "$SIZES" - 2>/dev/null | sort -rn
 			echo
 			echo "All sizes: $SIZES"
-		} >"$MAIL"
+			echo
+		} >>"$MAIL"
 	fi
 	printf '%s\n' "$rows" >>"$SIZES"
 	log "sizes logged, $free GB free"
@@ -124,7 +149,7 @@ log_sizes() {
 # The mail stays on disk until it is sent, so the next run tries again.
 send_mail() {
 	[ -s "$MAIL" ] || return 0
-	if uvx selfmail -s "Low disk space on $(hostname -s)" <"$MAIL"; then
+	if uvx selfmail -s "Disk upkeep on $(hostname -s)" <"$MAIL"; then
 		rm -f "$MAIL"
 	else
 		log "the mail was not sent"
@@ -133,7 +158,7 @@ send_mail() {
 }
 
 if [ "$dry_run" = 1 ]; then
-	clean_scratch
+	(clean_scratch)
 	mise -C "$HOME" prune --dry-run
 	worktree-sweep --dry-run
 	exit
@@ -141,12 +166,28 @@ fi
 
 mkdir -p "$STATE"
 [ -f "$SIZES" ] || : >"$SIZES"
-if due weekly 10020; then
-	mise -C "$HOME" prune --yes && worktree-sweep && touch "$STATE/weekly"
-	log "weekly cleanup ended, $(free_gb) GB free"
-fi
+# Daily work and its mail first, so that a slow sweep can't hold them back.
 if due daily 1380; then
-	clean_scratch
+	(clean_scratch)
 	log_sizes && touch "$STATE/daily"
 fi
 send_mail
+if due weekly 10020; then
+	failed=""
+	limit 1800 mise -C "$HOME" prune --yes || failed="mise prune"
+	limit 7200 worktree-sweep || failed="${failed:+$failed, }worktree-sweep"
+	if [ -z "$failed" ]; then
+		touch "$STATE/weekly"
+		rm -f "$STATE/weekly-failed"
+		log "weekly cleanup done, $(free_gb) GB free"
+	else
+		log "weekly cleanup failed: $failed"
+		# One mail per series of failures; every run tries again.
+		if [ ! -e "$STATE/weekly-failed" ]; then
+			touch "$STATE/weekly-failed"
+			printf 'The weekly cleanup failed on %s: %s. Log: ~/Library/Logs/disk-upkeep.log\n\n' \
+				"$(hostname -s)" "$failed" >>"$MAIL"
+			send_mail
+		fi
+	fi
+fi
