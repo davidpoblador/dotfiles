@@ -1,6 +1,6 @@
 ---
 name: browser-automation
-description: How to drive David's agent browser (Helium) with Browse, inspect it with the chrome-devtools CLI, check WebKit with Safari, or show David a page in a Rex pane with terminal-browser. Use before the first browse MCP call in a task, before any chrome-devtools command, and when a task needs a web page opened, a logged-in site, a screenshot, a perf trace, network or console inspection, or a Safari check.
+description: How to drive David's agent browser (Helium) with Browse, inspect it with the chrome-devtools CLI, check WebKit with Safari, take headless screenshots and PDFs with Playwright, or show David a page in a Rex pane with terminal-browser. Use before the first browse MCP call in a task, before any chrome-devtools command, and when a task needs a web page opened, a logged-in site, a screenshot, a perf trace, network or console inspection, or a Safari check.
 ---
 
 # Browser automation
@@ -75,6 +75,38 @@ default. When a task needs WebKit checks, on the browser host only, add it for
 the project folder with the `claude mcp add-json -s local` command in
 `TOOLS.md` of the dotfiles repo, then tell David it is available from the next
 session in that folder (a running session doesn't pick it up).
+
+## Playwright (headless)
+
+For unattended work on our own apps and other trusted pages that needs no real
+account: a screenshot, a page check, a PDF. It runs its own Chromium on any
+Mac, the agent host included, with neither Helium nor the tunnel.
+
+One page needs no script and no project:
+
+```sh
+uvx playwright install chromium
+uvx playwright screenshot --viewport-size=390,844 <url> <file.png>
+uvx playwright pdf <url> <file.pdf>
+```
+
+For more than that (a click, a form, several pages), write a script and run it
+with the project's own Playwright:
+
+- The project's docs come first: they say when a screenshot is wanted, how to
+  start the development stack, how to sign in to it and what its addresses are.
+- Run it with `uv run --locked python <script>`, never as a standalone script
+  with its own `playwright` dependency, which can look for a browser version
+  nobody installed. If the browser is missing, run
+  `uv run --locked playwright install chromium`. Leave `--locked` out where the
+  project has no `uv.lock`.
+- Don't add Playwright to a project only for a look; use the commands above.
+- Keep the script outside the repo: a quick look is not a test. Use one browser
+  at a time, close it at the end, and stop a stack you started.
+- Screenshots show development data, never real people's data.
+
+Logged-in third-party sites and production, untrusted pages, and anything David
+should watch or take over stay on Browse.
 
 ## Headless screenshots
 
