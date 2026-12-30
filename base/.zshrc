@@ -296,6 +296,9 @@ setopt NO_EQUALS
 # Final PATH Adjustments                                  #
 ###########################################################
 
+# Prepend again, for the same reason as Homebrew above
+[[ -x "$HOME/.local/share/git-sprout/shim/git" ]] && path=("$HOME/.local/share/git-sprout/shim" $path)
+
 # Remove duplicate PATH entries
 typeset -U PATH
 

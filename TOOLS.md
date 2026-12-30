@@ -239,6 +239,7 @@ Dev profile only:
 | fnox | Secrets manager |
 | gcloud | Google Cloud SDK |
 | gemini-cli | Google Gemini CLI (declared `npm:@google/gemini-cli`; the bare registry alias fails to build node-pty) |
+| git-sprout | Makes `git worktree add` clone files on APFS instead of copying them. A `git` link in `~/.local/share/git-sprout/shim`, first on `PATH`, sends every tool's `worktree add` to it and runs the real git for the rest. `SPROUT_DISABLE=1` turns it off; to remove it, delete that link and the tool entry |
 | gopls | Go language server |
 | mongosh | MongoDB shell |
 | opencode | Open-source terminal coding agent |
