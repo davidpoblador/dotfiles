@@ -11,6 +11,9 @@ zmodload zsh/datetime 2>/dev/null && typeset -gF _shell_t0=$EPOCHREALTIME
 [[ -d "$HOME/bin" ]] && export PATH="$HOME/bin:$PATH"
 [[ -d "$HOME/.local/bin" ]] && export PATH="$HOME/.local/bin:$PATH"
 [[ -d "$HOME/.local/share/mise/shims" ]] && export PATH="$HOME/.local/share/mise/shims:$PATH"
+# A git that clones new worktrees with git-sprout and runs the real git for the
+# rest. SPROUT_DISABLE=1 turns it off.
+[[ -x "$HOME/.local/share/git-sprout/shim/git" ]] && export PATH="$HOME/.local/share/git-sprout/shim:$PATH"
 
 # Machine profile: macs are dev, Linux hosts are prod. Selects the mise config
 # overlay (~/.config/mise/config.$MISE_ENV.toml) and the starship config.
