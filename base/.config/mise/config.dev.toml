@@ -47,7 +47,7 @@ worktrunk = { version = "0.85.1", skills = false }
 # (see .zshenv), also for Claude Code, which runs git itself. It goes through
 # `latest`, so it survives upgrades. Pinned: every git command passes through
 # it, so a bump is a reviewed change.
-"github:alltuner/git-sprout" = { version = "0.1.10", version_prefix = "git-sprout-v", postinstall = 'mkdir -p "$HOME/.local/share/git-sprout/shim" && ln -sfn "$HOME/.local/share/mise/installs/github-alltuner-git-sprout/latest/git-sprout" "$HOME/.local/share/git-sprout/shim/git"' }
+"github:alltuner/git-sprout" = { version = "0.1.11", version_prefix = "git-sprout-v", postinstall = 'mkdir -p "$HOME/.local/share/git-sprout/shim" && ln -sfn "$HOME/.local/share/mise/installs/github-alltuner-git-sprout/latest/git-sprout" "$HOME/.local/share/git-sprout/shim/git"' }
 zig = "latest"
 
 [env]
