@@ -145,6 +145,12 @@ Fix root causes, not symptoms: no workaround in place of understanding the bug, 
 - If a command runs longer than 5 minutes, stop it, capture logs, and check with me before retrying. Test gates are exempt (`just test`, `just check`, `just deploy`, `just release-gates` and the like): they bound each test with their own timeout. For them count only the time a run holds its gate slot, never the time spent waiting for one.
 - Don't start `tail -f`, `grep` or Monitor watchers on your own background runs; the completion notice tells you when they finish. Stop every background command, watcher or monitor you started (TaskStop, or kill the process) once its work is done: a finished task leaves nothing running.
 
+## Temporary files
+
+- Put temporary work (clones, test folders, captures, one-off scripts) in the scratch folder your harness gives you, or else in a named folder under `/tmp/agents/` (`mkdir -p /tmp/agents`, then `mktemp -d /tmp/agents/<task>.XXXXXX`). Never put it loose in `/tmp` or `$TMPDIR`: nothing cleans those.
+- A daily job deletes whatever in `/tmp/agents` has not changed for 3 days, uncommitted work included. Keep anything you need for longer in the repo or another lasting place.
+- Delete your temporary folders when the task ends.
+
 ## Python
 
 - Strict type hints everywhere: every function signature, every variable where it's not obvious

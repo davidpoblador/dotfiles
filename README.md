@@ -58,6 +58,18 @@ mise and its tools update themselves through mise's `tool-update` service.
 Brew formulae and antidote update daily via launchd/systemd timers running
 `dotfiles-maintain`.
 
+On macs, `disk-upkeep` keeps the disk from filling (`disk-upkeep --dry-run`
+shows what would go):
+
+- daily: deletes entries in `/tmp/agents`, the agents' scratch folder, where
+  nothing changed for 3 days and that no process has open
+- daily: adds free space and folder sizes to
+  `~/.local/state/disk-upkeep/sizes.tsv`, and sends a mail with `selfmail` when
+  free space goes under 60 GB or falls more than 20 GB since the last entry
+- weekly: runs `mise prune` and `worktree-sweep`
+
+Its log is `~/Library/Logs/disk-upkeep.log`.
+
 ### Managing files
 
 - **Edit** a managed file: just edit it (live file and repo file are the same
