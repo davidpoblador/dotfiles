@@ -42,7 +42,7 @@ rust-analyzer = "latest"
 # Worktree cleanup for worktree-sweep (`wt step prune`). Pinned: it is 0.x and
 # releases often, so a bump is a reviewed change. Its skill teaches `wt switch`
 # and `wt merge`, which bypass our PR flow, so agents don't get it.
-worktrunk = { version = "0.85.1", skills = false }
+worktrunk = { version = "0.86.0", skills = false }
 # `git worktree add` as APFS clones. The link puts it in front of git on PATH
 # (see .zshenv), also for Claude Code, which runs git itself. It goes through
 # `latest`, so it survives upgrades. Pinned: every git command passes through

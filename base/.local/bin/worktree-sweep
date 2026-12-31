@@ -8,7 +8,8 @@
 # anything younger than a day. Lock a worktree that must stay:
 # git worktree lock --reason "<why>" <path>.
 #
-# --dry-run lists what would go without touching anything.
+# --dry-run lists what would go and removes nothing; it still sets the locks
+# of guard_outer_worktrees, so that the list is right.
 
 set -u
 PATH="$HOME/.local/bin:$HOME/.local/share/mise/shims:/opt/homebrew/bin:/usr/local/bin:$PATH"
@@ -19,6 +20,35 @@ case "${1:-}" in
 	"") ;;
 	*) echo "usage: worktree-sweep [--dry-run]" >&2; exit 2 ;;
 esac
+
+OUTER_REASON="worktree-sweep: contains another worktree"
+
+# prune removes a merged worktree together with every worktree inside it, even
+# locked ones with unmerged work. So lock each worktree that contains another,
+# and drop that lock when nothing is inside any more. The lock stays between
+# runs: a sweep that unlocked at its end would expose a parallel one.
+guard_outer_worktrees() {
+	local repo="$1" list action path failed=0
+	list="$(git -C "$repo" worktree list --porcelain)" || return 1
+	while IFS=$'\t' read -r action path; do
+		case "$action" in
+			lock) git -C "$repo" worktree lock --reason "$OUTER_REASON" "$path" || failed=1 ;;
+			unlock) git -C "$repo" worktree unlock "$path" || failed=1 ;;
+		esac
+	done < <(printf '%s\n' "$list" | awk -v ours="locked $OUTER_REASON" '
+		/^worktree / { path[++n] = substr($0, 10) }
+		/^locked/ { lock[n] = $0 }
+		END {
+			# The first entry is the main checkout, which prune never removes.
+			for (i = 2; i <= n; i++) {
+				outer = 0
+				for (j = 2; j <= n; j++) if (index(path[j], path[i] "/") == 1) outer = 1
+				if (outer && lock[i] == "") print "lock\t" path[i]
+				if (!outer && lock[i] == ours) print "unlock\t" path[i]
+			}
+		}')
+	return "$failed"
+}
 
 # Main checkouts at ~/repos/<repo> and ~/repos/<group>/<repo>. Only a .git
 # directory marks a main checkout (a worktree has a .git file), the glob skips
@@ -33,6 +63,7 @@ for repo in "$HOME"/repos/*/ "$HOME"/repos/*/*/; do
 	echo "== ${repo#"$HOME"/repos/}"
 	# prune measures against origin's default branch too, so refresh it.
 	git -C "$repo" remote get-url origin >/dev/null 2>&1 && git -C "$repo" fetch --quiet origin
+	guard_outer_worktrees "$repo" || { echo "skipped: can't lock its outer worktrees" >&2; continue; }
 	wt -C "$repo" step prune --foreground ${dry_run[@]+"${dry_run[@]}"}
 done
 
