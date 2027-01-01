@@ -1,7 +1,7 @@
 -- ABOUTME: Rex block that lists what every Claude session is waiting on David for.
 -- ABOUTME: Reads one JSON file per session; enter jumps to it, a answers it, space shows the context.
 local DIR = rex.fs.home_dir() .. "/.cache/claude-board"
-local JOBS = rex.fs.home_dir() .. "/.claude/jobs"
+local JOBS, SESSIONS = rex.fs.home_dir() .. "/.claude/jobs", rex.fs.home_dir() .. "/.claude/sessions"
 local TERMINAL = "com.superlogical.terminal"
 local style = rex.tui.style
 local MAUVE, RED, DIM = style{ fg = "#c6a0f6", bold = true }, style{ fg = "#ed8796", bold = true }, style{ dim = true }
@@ -21,32 +21,46 @@ local function age(updated)
   return math.floor(s / 86400) .. "d"
 end
 
--- Says whether a board's session can still be opened. A background session ends
--- without removing its board, and its job folder goes away with it.
-local function exists(board)
-  return not board.job or (pcall(function() assert(rex.fs.read(JOBS .. "/" .. board.job .. "/state.json")) end))
-end
-
--- Reads every board file. A file that is half written or broken is skipped.
-local function load(self)
-  local boards = {}
-  for _, entry in ipairs(rex.fs.list(DIR) or {}) do
+-- Reads every JSON file in a folder. One that is half written or broken is skipped.
+local function read_all(dir)
+  local found = {}
+  for _, entry in ipairs(rex.fs.list(dir) or {}) do
     local name = type(entry) == "table" and entry.name or entry
     if name:match("%.json$") then
-      local ok, board = pcall(function() return rex.json.decode(rex.fs.read(DIR .. "/" .. name)) end)
-      if ok and type(board) == "table" and board.items and exists(board) then boards[#boards + 1] = board end
+      local ok, value = pcall(function() return rex.json.decode(rex.fs.read(dir .. "/" .. name)) end)
+      if ok and type(value) == "table" then found[#found + 1] = value end
     end
   end
+  return found
+end
+
+-- Returns the boards of the sessions that can still be opened, with each session's
+-- name and state. Claude Code keeps a file for each session that runs. A background
+-- session can also be opened while it is stopped, as long as its job folder exists.
+local function read_boards()
+  local running, boards = {}, {}
+  for _, session in ipairs(read_all(SESSIONS)) do if session.sessionId then running[session.sessionId] = session end end
+  for _, board in ipairs(read_all(DIR)) do
+    local session = running[board.id]
+    if board.items and (session or board.job and pcall(function() assert(rex.fs.read(JOBS .. "/" .. board.job .. "/state.json")) end)) then
+      board.name = session and session.name or board.name
+      board.working = session ~= nil and session.status == "busy"
+      boards[#boards + 1] = board
+    end
+  end
+  return boards
+end
+
+local function load(self)
+  local boards = read_boards()
   table.sort(boards, function(a, b) return a.updated > b.updated end)
   local rows, waiting = {}, 0
   for _, board in ipairs(boards) do
-    local first = true
     for _, item in ipairs(board.items) do
       local mine = item.line:sub(1, 4) == "🙋"
       if mine then waiting = waiting + 1 end
       if mine or self.state.all then
-        rows[#rows + 1] = { board = board, item = item, mine = mine, first = first, text = plain(item.line), key = board.id .. plain(item.line) }
-        first = false
+        rows[#rows + 1] = { board = board, item = item, mine = mine, text = plain(item.line), key = board.id .. plain(item.line) }
       end
     end
   end
@@ -195,6 +209,21 @@ local function draw_context(self, body, row)
   if self.cache.scroll < last then body:print_right(body.height, DIM, " more below ") end
 end
 
+-- Returns the list's lines, one per session with its items under it, and the line
+-- of the selected item.
+local function tree(rows, index, all)
+  local items, selected = {}, 1
+  for i, row in ipairs(rows) do
+    local board = row.board
+    if i == 1 or rows[i - 1].board ~= board then
+      items[#items + 1] = MAUVE(board.name .. "  " .. (board.working and "working, " or "") .. age(board.updated) .. " ago")
+    end
+    items[#items + 1] = "   " .. (all and row.text or (row.text:gsub("^🙋 *", "")))
+    if i == index then selected = #items end
+  end
+  return items, selected
+end
+
 local function step(self, by)
   if self.cache.reading then self.cache.scroll = math.max(0, (self.cache.scroll or 0) + by * 3) else move(self, by) end
 end
@@ -234,10 +263,8 @@ rex.block_type{
     detail:print_right(2, DIM, age(row.board.updated) .. " ago ")
     for i, l in ipairs(lines) do if i + 2 <= detail.height then detail:print(2, i + 2, l) end end
     if self.cache.note then detail:print(2, detail.height, RED, rex.text.truncate(self.cache.note, width)) end
-    local items = {}
-    for i, r in ipairs(rows) do items[i] = { r.first and r.board.name or "", r.text } end
-    list:list{ items = items, selected = self.state.index, selected_style = SELECTED,
-      columns = { { width = 16 }, { min_width = 10 } } }
+    local items, selected = tree(rows, self.state.index, self.state.all)
+    list:list{ items = items, selected = selected, selected_style = SELECTED }
   end,
   methods = {
     next = { title = "Next Line", description = "Select the next line.", keys = { "j", "down" }, repeats = true, run = function(self) step(self, 1) end },
