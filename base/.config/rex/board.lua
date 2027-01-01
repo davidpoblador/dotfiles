@@ -1,6 +1,7 @@
 -- ABOUTME: Rex block that lists what every Claude session is waiting on David for.
 -- ABOUTME: Reads one JSON file per session; Enter jumps to the session, a answers it.
 local DIR = rex.fs.home_dir() .. "/.cache/claude-board"
+local JOBS = rex.fs.home_dir() .. "/.claude/jobs"
 local TERMINAL = "com.superlogical.terminal"
 local style = rex.tui.style
 local MAUVE, RED, DIM = style{ fg = "#c6a0f6", bold = true }, style{ fg = "#ed8796", bold = true }, style{ dim = true }
@@ -20,6 +21,12 @@ local function age(updated)
   return math.floor(s / 86400) .. "d"
 end
 
+-- Says whether a board's session can still be opened. A background session ends
+-- without removing its board, and its job folder goes away with it.
+local function exists(board)
+  return not board.job or (pcall(function() assert(rex.fs.read(JOBS .. "/" .. board.job .. "/state.json")) end))
+end
+
 -- Reads every board file. A file that is half written or broken is skipped.
 local function load(self)
   local boards = {}
@@ -27,7 +34,7 @@ local function load(self)
     local name = type(entry) == "table" and entry.name or entry
     if name:match("%.json$") then
       local ok, board = pcall(function() return rex.json.decode(rex.fs.read(DIR .. "/" .. name)) end)
-      if ok and type(board) == "table" and board.items then boards[#boards + 1] = board end
+      if ok and type(board) == "table" and board.items and exists(board) then boards[#boards + 1] = board end
     end
   end
   table.sort(boards, function(a, b) return a.updated > b.updated end)
@@ -58,33 +65,53 @@ local function move(self, by)
   self.cache.note = nil
 end
 
--- Finds the session that holds a block. rex.block only looks in the pane's own session.
-local function session_of(block_id)
+-- Finds the session and window of the first block that matches. rex.block only
+-- looks in the pane's own session.
+local function find(matches)
   local list = rex.call("session.list", {})
   for _, session in ipairs(list and list.sessions or {}) do
     local held = rex.call("session.list_blocks", { session_id = session.session_id })
     for _, block in ipairs(held and held.blocks or {}) do
-      if block.block_id == block_id then return session.session_id end
+      if matches(block) then return session.session_id, block.window_id, block.block_id end
     end
   end
 end
 
--- Returns the selected row and its session, or leaves a note saying why there is none.
-local function target(self)
-  local row = current(self)
-  if not row then return end
-  local session = row.board.block and session_of(row.board.block)
-  if not session then self.cache.note = "The pane of " .. row.board.name .. " is closed." return end
-  return row, session
+-- Returns the session, window and block where a board's session runs. A background
+-- session has no pane, so its place is a tab that is attached to it, if one is open.
+local function place_of(board)
+  local label = board.job and "claude " .. board.job
+  return find(function(block)
+    if label then return block.label == label end
+    return block.block_id == board.block
+  end)
+end
+
+-- Opens a tab beside the board that is attached to a background session.
+local function attach(self, board)
+  local session = find(function(block) return block.block_id == self.id end)
+  local made, err = rex.call("session.new_window", { session_id = session, window_label = board.name, layout = { block = {
+    flavor = TERMINAL .. ".shell", label = "claude " .. board.job,
+    options = { command = { "claude", "attach", board.job }, interactive = true } } } })
+  if not made then return nil, err end
+  rex.sleep(0.3) -- lets the app learn about the tab first
+  return session, made.window_id, made.block_ids[1]
 end
 
 -- Shows the session in the app that pressed the key: several can be connected.
 local function jump(self, _, ctx)
-  local row, session = target(self)
+  local row = current(self)
   if not row then return end
-  local done, err = rex.call("session.focus_block", { session_id = session, block_id = row.board.block })
+  local session, window, block = place_of(row.board)
+  if not session and row.board.job then
+    session, window, block = attach(self, row.board)
+    if not session then self.cache.note = "Could not open " .. row.board.name .. ": " .. tostring(window) return end
+  end
+  if not session then self.cache.note = "The pane of " .. row.board.name .. " is closed." return end
+  local done, err = rex.call("session.focus_block", { session_id = session, block_id = block })
   if not done then self.cache.note = "Could not jump: " .. tostring(err) return end
-  local shown, why = rex.call("client.perform", { client_id = ctx.client_id, action = "session.select", args = { session_id = session } })
+  local shown, why = rex.call("client.perform", { client_id = ctx.client_id, action = "session.select",
+    args = { session_id = session, window_id = window } })
   self.cache.note = shown and "Showing " .. row.board.name or "Focused " .. row.board.name .. ", but the app did not show it: " .. tostring(why)
 end
 
@@ -100,14 +127,20 @@ end
 
 -- Types the answer into the session's terminal, after the item's number.
 local function answer(self)
-  local row, session = target(self)
+  local row = current(self)
   if not row then return end
+  local session, _, block = place_of(row.board)
+  if not session then
+    self.cache.note = row.board.job and "This is a background session. Press enter to open it, then answer there."
+      or "The pane of " .. row.board.name .. " is closed."
+    return
+  end
   local id = row.text:match("^%D*(%d+)%.")
   if not id then self.cache.note = "This item has no number to answer." return end
   local reply = self:input{ title = row.board.name .. ", item " .. id }
   if not reply or reply == "" then return end
   local text = id .. " " .. reply
-  local done, err = rex.call(TERMINAL .. ".input", { session_id = session, block_id = row.board.block,
+  local done, err = rex.call(TERMINAL .. ".input", { session_id = session, block_id = block,
     args = { parts = { { paste = text }, { key = "enter" } } } })
   self.cache.note = done and "Sent \"" .. text .. "\" to " .. row.board.name or "Not sent: " .. tostring(err)
 end
