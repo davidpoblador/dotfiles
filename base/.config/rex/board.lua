@@ -88,6 +88,16 @@ local function jump(self, _, ctx)
   self.cache.note = shown and "Showing " .. row.board.name or "Focused " .. row.board.name .. ", but the app did not show it: " .. tostring(why)
 end
 
+-- Shows this board in the app that called. It answers the call first, because
+-- the app may not act on a request while it waits for the answer.
+local function show(self, args, ctx)
+  rex.after(0, function()
+    rex.call("session.focus_block", { session_id = args.session_id, block_id = self.id })
+    local shown, why = rex.call("client.perform", { client_id = ctx.client_id, action = "session.select", args = args })
+    self.cache.note = not shown and "The app did not show the board: " .. tostring(why) or nil
+  end)
+end
+
 -- Types the answer into the session's terminal, after the item's number.
 local function answer(self)
   local row, session = target(self)
@@ -136,6 +146,7 @@ rex.block_type{
     previous = { title = "Previous Line", description = "Select the previous line.", keys = { "k", "up" }, repeats = true, run = function(self) move(self, -1) end },
     jump = { title = "Jump to Session", description = "Show the session of the selected line.", keys = "enter", run = jump },
     answer = { title = "Answer Item", description = "Type an answer into the session of the selected line.", keys = "a", run = answer },
+    show = { description = "Show this board in the calling app.", args = { session_id = "string", window_id = "string" }, run = show },
     toggle_all = { title = "Show All Items", description = "Switch between your items and all items.", keys = "tab",
       run = function(self) self.state.all = not self.state.all; load(self) end },
   },
