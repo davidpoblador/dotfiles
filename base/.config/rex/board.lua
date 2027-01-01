@@ -1,5 +1,5 @@
 -- ABOUTME: Rex block that lists what every Claude session is waiting on David for.
--- ABOUTME: Reads one JSON file per session; Enter jumps to the session, a answers it.
+-- ABOUTME: Reads one JSON file per session; enter jumps to it, a answers it, space shows the context.
 local DIR = rex.fs.home_dir() .. "/.cache/claude-board"
 local JOBS = rex.fs.home_dir() .. "/.claude/jobs"
 local TERMINAL = "com.superlogical.terminal"
@@ -131,8 +131,9 @@ local function show(self, args, ctx)
   end)
 end
 
--- Types the answer into the session's terminal, after the item's number.
-local function answer(self)
+-- Types a reply about the selected item into its session's terminal. compose
+-- returns what comes after the item's number, or nil to send nothing.
+local function send(self, compose)
   local row = current(self)
   if not row then return end
   local session, _, block = place_of(row.board)
@@ -143,12 +144,59 @@ local function answer(self)
   end
   local id = row.text:match("^%D*(%d+)%.")
   if not id then self.cache.note = "This item has no number to answer." return end
-  local reply = self:input{ title = row.board.name .. ", item " .. id }
+  local reply = compose(row, id)
   if not reply or reply == "" then return end
   local text = id .. " " .. reply
   local done, err = rex.call(TERMINAL .. ".input", { session_id = session, block_id = block,
     args = { parts = { { paste = text }, { key = "enter" } } } })
   self.cache.note = done and "Sent \"" .. text .. "\" to " .. row.board.name or "Not sent: " .. tostring(err)
+end
+
+-- Lists the answers an item offers: its lettered lines, or yes and no.
+local function choices(item)
+  local letters = {}
+  for _, line in ipairs(item.detail or {}) do letters[#letters + 1] = plain(line):match("^([A-F])%.") end
+  return #letters > 0 and table.concat(letters, ", ") or "y, n"
+end
+
+local function answer(self)
+  send(self, function(row, id)
+    return self:input{ title = row.board.name .. " " .. id .. ": " .. choices(row.item) .. ", . (recommended) or text" }
+  end)
+end
+
+local function explain(self) send(self, function() return "?" end) end
+
+-- Returns the selected question and what its session wrote above the board, as
+-- lines that fit the width.
+local function context_lines(row, width)
+  local lines = {}
+  local function add(text, indent)
+    if text == "" then lines[#lines + 1] = "" return end
+    for _, l in ipairs(rex.text.wrap(text, width - #indent)) do lines[#lines + 1] = indent .. l end
+  end
+  add(row.text, "")
+  for _, d in ipairs(row.item.detail or {}) do add(plain(d), "  ") end
+  lines[#lines + 1] = string.rep("─", width)
+  local context = row.board.context or ""
+  if context == "" then add("The last reply has no text above its board. Press e to ask for an explanation.", "") end
+  for line in (context .. "\n"):gmatch("(.-)\n") do add(plain((line:gsub("^#+ ", ""))), line:match("^ *")) end
+  return lines
+end
+
+local function draw_context(self, body, row)
+  local lines = context_lines(row, math.max(20, body.width - 2))
+  local last = math.max(0, #lines - body.height)
+  self.cache.scroll = math.min(self.cache.scroll or 0, last)
+  for i = 1, body.height do
+    local line = lines[i + self.cache.scroll]
+    if line then body:print(2, i, line) end
+  end
+  if self.cache.scroll < last then body:print_right(body.height, DIM, " more below ") end
+end
+
+local function step(self, by)
+  if self.cache.reading then self.cache.scroll = math.max(0, (self.cache.scroll or 0) + by * 3) else move(self, by) end
 end
 
 rex.block_type{
@@ -162,9 +210,20 @@ rex.block_type{
     head:print_right(1, DIM, (self.cache.sessions or 0) .. " sessions ")
     local foot
     body, foot = body:cut_bottom(1)
-    foot:hints{ { key = "enter", label = "jump" }, { key = "a", label = "answer" }, { key = "tab", label = self.state.all and "only mine" or "show all" } }
+    foot:hints{ { key = "enter", label = "jump" }, { key = "a", label = "answer" },
+      { key = "space", label = self.cache.reading and "back" or "context" }, { key = "e", label = "explain" }, { key = "tab", label = self.state.all and "only mine" or "show all" } }
     if #rows == 0 then body:print(2, 1, DIM, "Nothing for you.") return end
     local row = rows[self.state.index] or rows[1]
+    if self.cache.reading then
+      if self.cache.note then
+        local status
+        body, status = body:cut_bottom(1)
+        status:print(2, 1, RED, rex.text.truncate(self.cache.note, math.max(10, frame.width - 2)))
+      end
+      head:print(2, 2, TITLE, row.board.name)
+      head:print_right(2, DIM, age(row.board.updated) .. " ago ")
+      return draw_context(self, body, row)
+    end
     local width = math.max(10, frame.width - 2)
     local lines = {}
     for _, l in ipairs(rex.text.wrap(row.text, width)) do lines[#lines + 1] = l end
@@ -181,10 +240,13 @@ rex.block_type{
       columns = { { width = 16 }, { min_width = 10 } } }
   end,
   methods = {
-    next = { title = "Next Line", description = "Select the next line.", keys = { "j", "down" }, repeats = true, run = function(self) move(self, 1) end },
-    previous = { title = "Previous Line", description = "Select the previous line.", keys = { "k", "up" }, repeats = true, run = function(self) move(self, -1) end },
+    next = { title = "Next Line", description = "Select the next line.", keys = { "j", "down" }, repeats = true, run = function(self) step(self, 1) end },
+    previous = { title = "Previous Line", description = "Select the previous line.", keys = { "k", "up" }, repeats = true, run = function(self) step(self, -1) end },
     jump = { title = "Jump to Session", description = "Show the session of the selected line.", keys = "enter", run = jump },
     answer = { title = "Answer Item", description = "Type an answer into the session of the selected line.", keys = "a", run = answer },
+    context = { title = "Show Context", description = "Switch between the list and what the session wrote about the selected line.", keys = "space",
+      run = function(self) self.cache.reading, self.cache.scroll, self.cache.note = not self.cache.reading and current(self) ~= nil, 0, nil end },
+    explain = { title = "Ask for an Explanation", description = "Ask the session to explain the selected line more.", keys = "e", run = explain },
     show = { description = "Show this board in the calling app.", args = { session_id = "string", window_id = "string" }, run = show },
     toggle_all = { title = "Show All Items", description = "Switch between your items and all items.", keys = "tab",
       run = function(self) self.state.all = not self.state.all; load(self) end },
