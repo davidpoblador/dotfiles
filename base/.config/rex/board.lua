@@ -168,25 +168,34 @@ local function show(self, args, ctx)
   end)
 end
 
--- Types a reply about the selected item into its session's terminal. compose
--- returns what comes after the item's number, or nil to send nothing.
+-- Types a message into the terminal of a board's session. compose returns the
+-- message, or nil to send nothing. Returns whether it was sent.
+local function type_into(self, board, compose)
+  local session, _, block = place_of(board)
+  if not session then
+    self.cache.note = board.job and "This is a background session. Press enter to open it first."
+      or "The pane of " .. board.name .. " is closed."
+    return false
+  end
+  local text, sent = compose()
+  if not text then return false end
+  local done, err = rex.call(TERMINAL .. ".input", { session_id = session, block_id = block,
+    args = { parts = { { paste = text }, { key = "enter" } } } })
+  self.cache.note = done and (sent or "Sent \"" .. text .. "\"") .. " to " .. board.name or "Not sent: " .. tostring(err)
+  return done ~= nil
+end
+
+-- Sends a reply about the selected item. compose returns what comes after the
+-- item's number, or nil to send nothing.
 local function send(self, compose)
   local row = current(self)
   if not row then return end
-  local session, _, block = place_of(row.board)
-  if not session then
-    self.cache.note = row.board.job and "This is a background session. Press enter to open it, then answer there."
-      or "The pane of " .. row.board.name .. " is closed."
-    return
-  end
   local id = row.text:match("^%D*(%d+)%.")
   if not id then self.cache.note = "This item has no number to answer." return end
-  local reply = compose(row, id)
-  if not reply or reply == "" then return end
-  local text = id .. " " .. reply
-  local done, err = rex.call(TERMINAL .. ".input", { session_id = session, block_id = block,
-    args = { parts = { { paste = text }, { key = "enter" } } } })
-  self.cache.note = done and "Sent \"" .. text .. "\" to " .. row.board.name or "Not sent: " .. tostring(err)
+  local done = type_into(self, row.board, function()
+    local reply = compose(row, id)
+    return reply and reply ~= "" and id .. " " .. reply or nil
+  end)
   if not done then return end
   self.cache.sent = self.cache.sent or {}
   self.cache.sent[row.key], row.answered = row.board.updated, true
@@ -236,6 +245,16 @@ local function answer(self)
 end
 
 local function explain(self) send(self, function() return "?" end) end
+
+-- Asks the selected item's session to bring its board up to date.
+local function check(self)
+  local row = current(self)
+  if not row then return end
+  type_into(self, row.board, function()
+    return "Check whether each open item on your board is still open, and close the ones that are settled. "
+      .. "Only look, don't start or finish any work. Then show the board again.", "Sent a check request"
+  end)
+end
 
 -- Sends the chosen answer of the open question. With none chosen, it jumps.
 local function enter(self, args, ctx)
@@ -330,7 +349,7 @@ local function close(self) self.cache.open, self.cache.note = nil, nil end
 -- Returns the keys for the footer. enter names what it does now.
 local function hints(self)
   if not self.cache.open then
-    return { { key = "↑↓", label = "question" }, { key = "⇧↑↓", label = "session" }, { key = "→", label = "open" },
+    return { { key = "↑↓", label = "question" }, { key = "⇧↑↓", label = "session" }, { key = "→", label = "open" }, { key = "c", label = "check" },
       { key = "enter", label = "go to session" }, { key = "tab", label = self.state.all and "only mine" or "show all" } }
   end
   local row = current(self)
@@ -390,6 +409,7 @@ rex.block_type{
     jump = { title = "Go to Session", description = "Show the session of the selected question.", keys = "g", run = jump },
     answer = { title = "Write Answer", description = "Type an answer into the session of the selected question.", keys = "a", run = answer },
     explain = { title = "Ask for an Explanation", description = "Ask the session to explain the selected question more.", keys = "e", run = explain },
+    check = { title = "Check Open Questions", description = "Ask the session of the selected question whether its questions are still open.", keys = "c", run = check },
     show = { description = "Show this board in the calling app.", args = { session_id = "string", window_id = "string" }, run = show },
     toggle_all = { title = "Show All Items", description = "Switch between your items and all items.", keys = "tab",
       run = function(self) self.state.all = not self.state.all; load(self) end },
