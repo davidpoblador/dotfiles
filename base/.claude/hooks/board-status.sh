@@ -19,8 +19,9 @@ input=$(cat)
 event=$(printf '%s' "$input" | jq -r '.hook_event_name // empty')
 
 # The board pane (~/.config/rex/board.lua) reads one file per session: the board lines of its
-# last reply, with the indented lines under each one. A background session has no pane: its
-# REX_BLOCK is the pane it was started from, so the file names its job as well.
+# last reply, with the indented lines under each one, and the text above them as context. A
+# background session has no pane: its REX_BLOCK is the pane it was started from, so the file
+# names its job as well.
 boards="$HOME/.cache/claude-board"
 write_board() {
   local id file job=
@@ -32,6 +33,7 @@ write_board() {
   find "$boards" -name '*.json' -mtime +7 -delete 2>/dev/null
   (umask 077; printf '%s' "$input" | jq --arg block "$REX_BLOCK" --arg job "$job" '
     {id: .session_id, block: $block, name: ((.cwd // "?") | sub("/\\.(claude/)?worktrees/.*"; "") | split("/") | last), updated: (now | todate),
+     context: ((.last_assistant_message // "") | split("\n") | .[:(map(test("^(🙋|🤖|⏳|⛔|✅)")) | index(true)) // length] | join("\n") | sub("\\s+$"; "")),
      items: (reduce ((.last_assistant_message // "") | split("\n")[]) as $l ({items: [], open: false};
        if ($l | test("^(🙋|🤖|⏳|⛔)")) and ($l | test("nothing for you") | not)
        then .items += [{line: $l, detail: []}] | .open = true
