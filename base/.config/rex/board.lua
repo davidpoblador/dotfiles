@@ -72,6 +72,7 @@ local function find(matches)
   for _, session in ipairs(list and list.sessions or {}) do
     local held = rex.call("session.list_blocks", { session_id = session.session_id })
     for _, block in ipairs(held and held.blocks or {}) do
+      block.session_id = session.session_id
       if matches(block) then return session.session_id, block.window_id, block.block_id end
     end
   end
@@ -87,9 +88,14 @@ local function place_of(board)
   end)
 end
 
--- Opens a tab beside the board that is attached to a background session.
+-- Opens a tab that is attached to a background session, in the Rex session it was
+-- started from. If that pane is closed, it takes the first one without the board.
 local function attach(self, board)
-  local session = find(function(block) return block.block_id == self.id end)
+  local session = find(function(block) return block.block_id == board.block end)
+  if not session then
+    local own = find(function(block) return block.block_id == self.id end)
+    session = find(function(block) return block.session_id ~= own end)
+  end
   local made, err = rex.call("session.new_window", { session_id = session, window_label = board.name, layout = { block = {
     flavor = TERMINAL .. ".shell", label = "claude " .. board.job,
     options = { command = { "claude", "attach", board.job }, interactive = true } } } })

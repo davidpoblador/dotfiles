@@ -20,7 +20,7 @@ event=$(printf '%s' "$input" | jq -r '.hook_event_name // empty')
 
 # The board pane (~/.config/rex/board.lua) reads one file per session: the board lines of its
 # last reply, with the indented lines under each one. A background session has no pane: its
-# REX_BLOCK is the pane it was started from, so the file names its job instead.
+# REX_BLOCK is the pane it was started from, so the file names its job as well.
 boards="$HOME/.cache/claude-board"
 write_board() {
   local id file job=
@@ -31,13 +31,13 @@ write_board() {
   (umask 077; mkdir -p "$boards")
   find "$boards" -name '*.json' -mtime +7 -delete 2>/dev/null
   (umask 077; printf '%s' "$input" | jq --arg block "$REX_BLOCK" --arg job "$job" '
-    {id: .session_id, name: ((.cwd // "?") | sub("/\\.(claude/)?worktrees/.*"; "") | split("/") | last), updated: (now | todate),
+    {id: .session_id, block: $block, name: ((.cwd // "?") | sub("/\\.(claude/)?worktrees/.*"; "") | split("/") | last), updated: (now | todate),
      items: (reduce ((.last_assistant_message // "") | split("\n")[]) as $l ({items: [], open: false};
        if ($l | test("^(🙋|🤖|⏳|⛔)")) and ($l | test("nothing for you") | not)
        then .items += [{line: $l, detail: []}] | .open = true
        elif .open and ($l | test("^(&nbsp;|\\s)+\\S")) then .items[-1].detail += [$l]
        else .open = false end) | .items)}
-    + if $job == "" then {block: $block} else {job: $job} end' > "$file.tmp" 2>/dev/null) || { rm -f "$file.tmp"; return 0; }
+    + if $job == "" then {} else {job: $job} end' > "$file.tmp" 2>/dev/null) || { rm -f "$file.tmp"; return 0; }
   if [ "$(jq '.items | length' "$file.tmp")" -gt 0 ]; then mv "$file.tmp" "$file"; else rm -f "$file.tmp" "$file"; fi
 }
 
