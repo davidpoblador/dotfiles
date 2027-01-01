@@ -14,7 +14,7 @@ INPUT=$(cat)
 CMD=$(printf '%s' "$INPUT" | jq -r '.tool_input.command // empty')
 CWD=$(printf '%s' "$INPUT" | jq -r '.cwd // empty')
 # Relative `git -C` paths and the current-branch lookup resolve from here.
-[ -n "$CWD" ] && cd "$CWD" 2>/dev/null || true
+[ -n "$CWD" ] && cd "$CWD" >/dev/null 2>&1 || true
 
 deny() {
 	jq -nc --arg r "$1" \
@@ -50,16 +50,18 @@ expand_home() {
 # [cd <path> &&] git [-C <path>] push [-q|-u] origin HEAD:main [2>&1]
 # Anything else, force pushes included, falls through to the checks below.
 allow_experiment_push() {
-	local path='[A-Za-z0-9_./~+@-]+' dir=. branch url
+	local path='[A-Za-z0-9_./~][A-Za-z0-9_./~+@-]*' dir=. branch url
 	local form="^(cd ($path) && )?git (-C ($path) )?push ((-q|-u|--quiet|--set-upstream) )*origin HEAD:(main|master)( 2>&1)?\$"
 	[[ "$CMD" =~ $form ]] || return 0
 	branch="${BASH_REMATCH[7]}"
 	dir=$(expand_home "${BASH_REMATCH[4]:-.}")
 	if [ -n "${BASH_REMATCH[2]}" ]; then
-		cd "$(expand_home "${BASH_REMATCH[2]}")" 2>/dev/null || return 0
+		cd "$(expand_home "${BASH_REMATCH[2]}")" >/dev/null 2>&1 || return 0
 	fi
-	# A separate push URL would send the commits to a repo that wasn't checked.
+	# A second URL, or a separate one for pushes, would send the commits to a
+	# repo that wasn't checked.
 	url=$(git -C "$dir" remote get-url --all origin 2>/dev/null) || return 0
+	[[ "$url" == *$'\n'* ]] && return 0
 	[ "$(git -C "$dir" remote get-url --push --all origin 2>/dev/null)" = "$url" ] || return 0
 	# Read the file from the remote's branch as it is now: a local copy can
 	# predate the promotion, and a feature branch could grant itself the mode.
@@ -92,7 +94,7 @@ check_segment() {
 		[ "$cwd_unknown" = 1 ] && [[ "$target" != /* ]] && return 0
 		# The hook runs before the command, so a directory that an earlier
 		# segment creates (git worktree add, gh repo clone) doesn't exist yet.
-		if cd "$target" 2>/dev/null; then cwd_unknown=0; else cwd_unknown=1; fi
+		if cd "$target" >/dev/null 2>&1; then cwd_unknown=0; else cwd_unknown=1; fi
 		return 0
 		;;
 	gh)
@@ -130,7 +132,7 @@ check_segment() {
 	# option that deletes or mirrors refs is out of scope here.
 	local positional=() tok dst
 	for tok in "$@"; do
-		tok="${tok//[\"\']/}"
+		case "$tok" in \"*\" | \'*\') tok="${tok:1:${#tok}-2}" ;; esac
 		case "$tok" in -* | *[\<\>]*) ;; *) positional+=("$tok") ;; esac
 	done
 
