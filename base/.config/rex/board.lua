@@ -1,5 +1,5 @@
 -- ABOUTME: Rex block that lists what every Claude session is waiting on David for.
--- ABOUTME: Reads one JSON file per session; enter jumps to it, a answers it, space shows the context.
+-- ABOUTME: Reads one JSON file per session; enter jumps to it, right opens a question with its answers.
 local DIR = rex.fs.home_dir() .. "/.cache/claude-board"
 local JOBS, SESSIONS = rex.fs.home_dir() .. "/.claude/jobs", rex.fs.home_dir() .. "/.claude/sessions"
 local TERMINAL = "com.superlogical.terminal"
@@ -55,28 +55,51 @@ local function load(self)
   local boards = read_boards()
   table.sort(boards, function(a, b) return a.updated > b.updated end)
   local rows, waiting = {}, 0
+  local sent = self.cache.sent or {}
   for _, board in ipairs(boards) do
     for _, item in ipairs(board.items) do
       local mine = item.line:sub(1, 4) == "🙋"
-      if mine then waiting = waiting + 1 end
+      local text = plain(item.line)
+      local key = board.id .. " " .. (text:match("^%D*(%d+)%.") or text)
+      local answered = sent[key] == board.updated
+      if mine and not answered then waiting = waiting + 1 end
       if mine or self.state.all then
-        rows[#rows + 1] = { board = board, item = item, mine = mine, text = plain(item.line), key = board.id .. plain(item.line) }
+        rows[#rows + 1] = { board = board, item = item, text = text, key = key, answered = answered }
       end
     end
   end
-  local index = 1
+  local index
   for i, row in ipairs(rows) do if row.key == self.state.key then index = i end end
+  local open = self.cache.open
+  if open and (not index or rows[index].text ~= open.text) then
+    -- The open question changed or went away: never leave an answer selected on another one.
+    self.cache.choice = 0
+    if index then open.text = rows[index].text else self.cache.open, self.cache.note = nil, "That question is no longer open." end
+  end
+  index = index or math.max(1, math.min(#rows, self.state.index or 1))
   self.cache.rows, self.cache.waiting, self.cache.sessions = rows, waiting, #boards
-  self.state.index = index
+  self.state.index, self.state.key = index, rows[index] and rows[index].key
 end
 
 local function current(self) return (self.cache.rows or {})[self.state.index or 1] end
 
-local function move(self, by)
-  local n = #(self.cache.rows or {})
-  self.state.index = math.max(1, math.min(n, (self.state.index or 1) + by))
-  local row = current(self); self.state.key = row and row.key
-  self.cache.note = nil
+local function select(self, index)
+  local row = (self.cache.rows or {})[index]
+  if not row then return end
+  self.state.index, self.state.key = index, row.key
+  self.cache.note, self.cache.choice, self.cache.scroll = nil, 0, 0
+  if self.cache.open then self.cache.open = { text = row.text } end
+end
+
+-- Selects the first line of the next or previous session.
+local function select_session(self, by)
+  local rows, index = self.cache.rows or {}, self.state.index or 1
+  if not rows[index] then return end
+  local board = rows[index].board
+  while rows[index] and rows[index].board == board do index = index + by end
+  if not rows[index] then return end
+  while rows[index - 1] and rows[index - 1].board == rows[index].board do index = index - 1 end
+  select(self, index)
 end
 
 -- Finds the session and window of the first block that matches. rex.block only
@@ -164,49 +187,106 @@ local function send(self, compose)
   local done, err = rex.call(TERMINAL .. ".input", { session_id = session, block_id = block,
     args = { parts = { { paste = text }, { key = "enter" } } } })
   self.cache.note = done and "Sent \"" .. text .. "\" to " .. row.board.name or "Not sent: " .. tostring(err)
+  if not done then return end
+  self.cache.sent = self.cache.sent or {}
+  self.cache.sent[row.key], row.answered = row.board.updated, true
+  self.cache.open = nil
 end
 
--- Lists the answers an item offers: its lettered lines, or yes and no.
-local function choices(item)
-  local letters = {}
-  for _, line in ipairs(item.detail or {}) do letters[#letters + 1] = plain(line):match("^([A-F])%.") end
-  return #letters > 0 and table.concat(letters, ", ") or "y, n"
+-- Returns the lettered answers in a text such as "Which one? A. short, B. long".
+local function inline_letters(text)
+  local found, from = {}, 1
+  for _, letter in ipairs{ "A", "B", "C", "D", "E", "F" } do
+    local first, last = text:find("%f[%w]" .. letter .. "%. ", from)
+    if not first then break end
+    found[#found + 1] = { reply = letter, first = first, last = last }
+    from = last
+  end
+  if #found < 2 then return {} end
+  for i, f in ipairs(found) do
+    local body = text:sub(f.last + 1, found[i + 1] and found[i + 1].first - 1 or #text)
+    f.text = body:gsub(" *→.*$", ""):gsub("[,;%s]+$", "")
+  end
+  return found
+end
+
+-- Returns the answers to choose from: the item's lettered ones, or its
+-- recommendation with yes and no. Each has the reply that is sent.
+local function answers(row)
+  local list = {}
+  for _, line in ipairs(row.item.detail or {}) do
+    local letter, text = plain(line):match("^([A-F])%. *(.*)$")
+    if letter then list[#list + 1] = { reply = letter, text = text } end
+  end
+  if #list == 0 then list = inline_letters(row.text) end
+  if #list == 0 then
+    local advice = row.text:match(".*→ *(.+)$")
+    local yes, no = advice == "y", advice == "n"
+    if advice and not yes and not no then list[1] = { reply = ".", text = "as recommended: " .. advice } end
+    list[#list + 1] = { reply = "y", text = "yes" .. (yes and " ← rec" or "") }
+    list[#list + 1] = { reply = "n", text = "no" .. (no and " ← rec" or "") }
+  end
+  list[#list + 1] = { label = "a", text = "write an answer" }
+  list[#list + 1] = { reply = "?", label = "e", text = "ask for an explanation" }
+  return list
 end
 
 local function answer(self)
-  send(self, function(row, id)
-    return self:input{ title = row.board.name .. " " .. id .. ": " .. choices(row.item) .. ", . (recommended) or text" }
-  end)
+  send(self, function(row, id) return self:input{ title = "Answer to " .. row.board.name .. " " .. id } end)
 end
 
 local function explain(self) send(self, function() return "?" end) end
 
--- Returns the selected question and what its session wrote above the board, as
--- lines that fit the width.
-local function context_lines(row, width)
-  local lines = {}
-  local function add(text, indent)
-    if text == "" then lines[#lines + 1] = "" return end
-    for _, l in ipairs(rex.text.wrap(text, width - #indent)) do lines[#lines + 1] = indent .. l end
-  end
-  add(row.text, "")
-  for _, d in ipairs(row.item.detail or {}) do add(plain(d), "  ") end
-  lines[#lines + 1] = string.rep("─", width)
-  local context = row.board.context or ""
-  if context == "" then add("The last reply has no text above its board. Press e to ask for an explanation.", "") end
-  for line in (context .. "\n"):gmatch("(.-)\n") do add(plain((line:gsub("^#+ ", ""))), line:match("^ *")) end
-  return lines
+-- Sends the chosen answer of the open question. With none chosen, it jumps.
+local function enter(self, args, ctx)
+  local choice = self.cache.open and current(self) and answers(current(self))[self.cache.choice or 0]
+  if not choice then return jump(self, args, ctx) end
+  if not choice.reply then return answer(self) end
+  send(self, function() return choice.reply end)
 end
 
-local function draw_context(self, body, row)
-  local lines = context_lines(row, math.max(20, body.width - 2))
-  local last = math.max(0, #lines - body.height)
-  self.cache.scroll = math.min(self.cache.scroll or 0, last)
-  for i = 1, body.height do
-    local line = lines[i + self.cache.scroll]
-    if line then body:print(2, i, line) end
+local function wrapped(lines, text, width, indent, hang)
+  if text == "" then lines[#lines + 1] = { text = "" } return end
+  for i, l in ipairs(rex.text.wrap(text, math.max(10, width - #indent - #(hang or "")))) do
+    lines[#lines + 1] = { text = indent .. (i > 1 and hang or "") .. l }
   end
-  if self.cache.scroll < last then body:print_right(body.height, DIM, " more below ") end
+end
+
+-- Draws the question with its answers, and below them what its session wrote
+-- above the board, which scrolls on its own.
+local function draw_open(self, body, row)
+  local width, choice = math.max(20, body.width - 3), self.cache.choice or 0
+  local top, shown = {}, 1
+  wrapped(top, row.text, width, "", "")
+  for _, line in ipairs(top) do line.style = TITLE end
+  top[#top + 1] = { text = "" }
+  for i, a in ipairs(answers(row)) do
+    local from = #top + 1
+    wrapped(top, (a.label or a.reply) .. "  " .. a.text, width, "  ", "   ")
+    if i == choice then
+      for n = from, #top do top[n].style = SELECTED end
+      shown = #top
+    end
+  end
+  local height = math.min(#top, math.max(3, body.height - 5))
+  local skip = math.max(0, shown - height)
+  local head, rest = body:cut_top(height)
+  for i = 1, height do
+    local line = top[i + skip]
+    if line and line.style then head:print(2, i, line.style, line.text) elseif line then head:print(2, i, line.text) end
+  end
+  rest:print(1, 1, DIM, string.rep("─", rest.width))
+  local _, text = rest:cut_top(1)
+  local lines, context = {}, row.board.context or ""
+  if context == "" then wrapped(lines, "The last reply has no text above its board. Ask for an explanation with e.", width, "") end
+  for line in (context .. "\n"):gmatch("(.-)\n") do wrapped(lines, plain((line:gsub("^#+ ", ""))), width, line:match("^ *")) end
+  local last = math.max(0, #lines - text.height)
+  self.cache.page, self.cache.scroll = math.max(1, text.height - 1), math.min(self.cache.scroll or 0, last)
+  for i = 1, text.height do
+    local line = lines[i + self.cache.scroll]
+    if line then text:print(2, i, line.text) end
+  end
+  if self.cache.scroll < last then text:print_right(text.height, DIM, " pgdn for more ") end
 end
 
 -- Returns the list's lines, one per session with its items under it, and the line
@@ -218,14 +298,45 @@ local function tree(rows, index, all)
     if i == 1 or rows[i - 1].board ~= board then
       items[#items + 1] = MAUVE(board.name .. "  " .. (board.working and "working, " or "") .. age(board.updated) .. " ago")
     end
-    items[#items + 1] = "   " .. (all and row.text or (row.text:gsub("^🙋 *", "")))
+    local line = "   " .. (row.answered and "✓ " or "") .. (all and row.text or (row.text:gsub("^🙋 *", "")))
+    items[#items + 1] = row.answered and DIM(line) or line
     if i == index then selected = #items end
   end
   return items, selected
 end
 
+-- Moves through the questions, or through the answers of the open one.
 local function step(self, by)
-  if self.cache.reading then self.cache.scroll = math.max(0, (self.cache.scroll or 0) + by * 3) else move(self, by) end
+  if not self.cache.open then select(self, (self.state.index or 1) + by) return end
+  local row = current(self)
+  self.cache.note = nil
+  self.cache.choice = math.max(0, math.min(row and #answers(row) or 0, (self.cache.choice or 0) + by))
+end
+
+local function stride(self, by)
+  if self.cache.open then select(self, (self.state.index or 1) + by) else select_session(self, by) end
+end
+
+local function scroll(self, by) self.cache.scroll = math.max(0, (self.cache.scroll or 0) + by * (self.cache.page or 1)) end
+
+local function open(self)
+  local row = current(self)
+  if not row then return end
+  self.cache.open, self.cache.choice, self.cache.scroll, self.cache.note = { text = row.text }, 0, 0, nil
+end
+
+local function close(self) self.cache.open, self.cache.note = nil, nil end
+
+-- Returns the keys for the footer. enter names what it does now.
+local function hints(self)
+  if not self.cache.open then
+    return { { key = "↑↓", label = "question" }, { key = "⇧↑↓", label = "session" }, { key = "→", label = "open" },
+      { key = "enter", label = "go to session" }, { key = "tab", label = self.state.all and "only mine" or "show all" } }
+  end
+  local row = current(self)
+  local choice = row and answers(row)[self.cache.choice or 0]
+  return { { key = "↑↓", label = "answer" }, { key = "⇧↑↓", label = "question" }, { key = "←", label = "back" },
+    { key = "enter", label = not choice and "go to session" or choice.reply and "send " .. choice.reply or "write" } }
 end
 
 rex.block_type{
@@ -239,11 +350,10 @@ rex.block_type{
     head:print_right(1, DIM, (self.cache.sessions or 0) .. " sessions ")
     local foot
     body, foot = body:cut_bottom(1)
-    foot:hints{ { key = "enter", label = "jump" }, { key = "a", label = "answer" },
-      { key = "space", label = self.cache.reading and "back" or "context" }, { key = "e", label = "explain" }, { key = "tab", label = self.state.all and "only mine" or "show all" } }
+    foot:hints(hints(self))
     if #rows == 0 then body:print(2, 1, DIM, "Nothing for you.") return end
     local row = rows[self.state.index] or rows[1]
-    if self.cache.reading then
+    if self.cache.open then
       if self.cache.note then
         local status
         body, status = body:cut_bottom(1)
@@ -251,7 +361,7 @@ rex.block_type{
       end
       head:print(2, 2, TITLE, row.board.name)
       head:print_right(2, DIM, age(row.board.updated) .. " ago ")
-      return draw_context(self, body, row)
+      return draw_open(self, body, row)
     end
     local width = math.max(10, frame.width - 2)
     local lines = {}
@@ -267,13 +377,19 @@ rex.block_type{
     list:list{ items = items, selected = selected, selected_style = SELECTED }
   end,
   methods = {
-    next = { title = "Next Line", description = "Select the next line.", keys = { "j", "down" }, repeats = true, run = function(self) step(self, 1) end },
-    previous = { title = "Previous Line", description = "Select the previous line.", keys = { "k", "up" }, repeats = true, run = function(self) step(self, -1) end },
-    jump = { title = "Jump to Session", description = "Show the session of the selected line.", keys = "enter", run = jump },
-    answer = { title = "Answer Item", description = "Type an answer into the session of the selected line.", keys = "a", run = answer },
-    context = { title = "Show Context", description = "Switch between the list and what the session wrote about the selected line.", keys = "space",
-      run = function(self) self.cache.reading, self.cache.scroll, self.cache.note = not self.cache.reading and current(self) ~= nil, 0, nil end },
-    explain = { title = "Ask for an Explanation", description = "Ask the session to explain the selected line more.", keys = "e", run = explain },
+    next = { title = "Next", description = "Select the next question, or the next answer of the open one.", keys = { "down", "j" }, repeats = true, run = function(self) step(self, 1) end },
+    previous = { title = "Previous", description = "Select the previous question, or the previous answer of the open one.", keys = { "up", "k" }, repeats = true, run = function(self) step(self, -1) end },
+    next_group = { title = "Next Session", description = "Select the next session, or the next question while one is open.", keys = { "shift+down", "shift+j" }, repeats = true, run = function(self) stride(self, 1) end },
+    previous_group = { title = "Previous Session", description = "Select the previous session, or the previous question while one is open.", keys = { "shift+up", "shift+k" }, repeats = true, run = function(self) stride(self, -1) end },
+    open = { title = "Open Question", description = "Show the answers and the context of the selected question.", keys = { "right", "l" }, run = open },
+    close = { title = "Close Question", description = "Go back to the list.", keys = { "left", "h", "escape" }, run = close },
+    toggle = { title = "Open or Close Question", description = "Switch between the list and the selected question.", keys = "space", run = function(self) (self.cache.open and close or open)(self) end },
+    page_down = { title = "Scroll Down", description = "Scroll the open question's context down.", keys = { "pagedown", "ctrl+d" }, repeats = true, run = function(self) scroll(self, 1) end },
+    page_up = { title = "Scroll Up", description = "Scroll the open question's context up.", keys = { "pageup", "ctrl+u" }, repeats = true, run = function(self) scroll(self, -1) end },
+    enter = { title = "Send Answer or Go to Session", description = "Send the selected answer. With none selected, show the session.", keys = "enter", run = enter },
+    jump = { title = "Go to Session", description = "Show the session of the selected question.", keys = "g", run = jump },
+    answer = { title = "Write Answer", description = "Type an answer into the session of the selected question.", keys = "a", run = answer },
+    explain = { title = "Ask for an Explanation", description = "Ask the session to explain the selected question more.", keys = "e", run = explain },
     show = { description = "Show this board in the calling app.", args = { session_id = "string", window_id = "string" }, run = show },
     toggle_all = { title = "Show All Items", description = "Switch between your items and all items.", keys = "tab",
       run = function(self) self.state.all = not self.state.all; load(self) end },
