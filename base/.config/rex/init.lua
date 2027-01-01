@@ -40,6 +40,9 @@ local function open_board()
   local session, block, window = find_board()
   if not session then session, block, window = create_board() end
   if not session then error("The board opened, but Rex does not list it.") end
+  -- The board's session stays first in the list.
+  local first = rex.call("session.list", {}).sessions[1]
+  if first.label ~= LABEL then call_in(session, "session.move", { before_session_id = first.session_id }) end
   -- The board asks the app to show it: rex.client.queue from here has no effect
   -- in an app whose own server is another one.
   local _, err = call_in(session, "com.poblador.board.show", { block_id = block, args = { session_id = session, window_id = window } })
