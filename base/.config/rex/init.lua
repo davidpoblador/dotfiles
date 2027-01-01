@@ -25,7 +25,7 @@ end
 -- The board gets a session of its own, apart from the work. That session can
 -- stay behind, empty, when its pane is closed.
 local function create_board()
-  local window = { window_label = "Waiting", layout = { block = { flavor = BOARD } } }
+  local window = { window_label = "📥 Questions for me", layout = { block = { flavor = BOARD } } }
   local made, err
   for _, session in ipairs((rex.call("session.list", {}) or {}).sessions or {}) do
     if session.label == LABEL then made, err = call_in(session.session_id, "session.new_window", window) end
