@@ -3,9 +3,9 @@
 # ABOUTME: `gh pr merge --delete-branch`, keeping every change on the PR flow.
 #
 # Two pushes to main stay allowed: the first push to a remote with no branches
-# yet (there is nothing to open a PR against), and a plain push in a repo whose
-# main holds an `.experiment` file (see Experiments in the global AGENTS.md).
-# Force pushes and deletions of main are never an exception there.
+# yet (there is nothing to open a PR against), and, in a repo whose main holds
+# an `.experiment` file (see Experiments in the global AGENTS.md), one exact
+# command: `git push origin HEAD:main`, run on its own.
 set -uo pipefail
 # Commands are split into words below; never glob-expand them.
 set -f
@@ -24,24 +24,15 @@ deny() {
 
 is_protected() { case "$1" in main | master) return 0 ;; *) return 1 ;; esac; }
 
-# Denies a push to protected branch $3 from repo $1 to remote $2, unless it is
-# one of the exceptions. $4 is 1 when the push rewrites or deletes the branch.
-check_main_push() {
-	local dir="$1" remote="${2:-origin}" branch="$3" destructive="$4"
-	# An empty remote has no branch to open a PR against. ls-remote exits 2
-	# only when the remote answered with no refs at all; errors exit 128.
-	git -C "$dir" ls-remote --exit-code "$remote" >/dev/null 2>&1
-	[ $? -eq 2 ] && return 0
-	# Read the file from the remote's branch as it is now: a local copy can
-	# predate the promotion, and a feature branch could grant itself the mode.
-	if ! git -C "$dir" fetch --quiet --no-tags "$remote" "refs/heads/$branch" >/dev/null 2>&1; then
-		deny "Direct push to $branch is blocked: could not fetch $remote/$branch to see if this repo is an experiment. Push a feature branch and open a PR instead, or retry when the remote answers."
-	fi
-	if ! git -C "$dir" cat-file -e FETCH_HEAD:.experiment 2>/dev/null; then
-		deny "Direct push to $branch is blocked: every change goes through a PR. Push a feature branch instead. Only David can make a repo an experiment, where direct pushes are allowed (Experiments in the global AGENTS.md)."
-	fi
-	[ "$destructive" = 0 ] ||
-		deny "Force-pushing or deleting $branch is blocked, in experiments too. Merge origin/$branch and push normally."
+# True when the push from repo $1 to remote $2 is the first one. ls-remote exits
+# 2 only when the remote answered with no refs at all; errors exit 128.
+remote_is_empty() {
+	git -C "$1" ls-remote --exit-code "${2:-origin}" >/dev/null 2>&1
+	[ $? -eq 2 ]
+}
+
+deny_main_push() {
+	deny "Direct push to $1 is blocked: every change goes through a PR. Push a feature branch instead. Only in an experiment (.experiment on the remote's $1, which only David decides) is there an exception, and then only as a command of its own: git push origin HEAD:$1"
 }
 
 # Tokens arrive unexpanded, so a leading ~ is resolved here.
@@ -52,6 +43,29 @@ expand_home() {
 	"~/"*) printf '%s' "$HOME/${1#"~/"}" ;;
 	*) printf '%s' "$1" ;;
 	esac
+}
+
+# Allows the one direct push that experiments use. It has to be the whole
+# command, with plain paths, so that there is no doubt which repo it pushes:
+# [cd <path> &&] git [-C <path>] push [-q|-u] origin HEAD:main [2>&1]
+# Anything else, force pushes included, falls through to the checks below.
+allow_experiment_push() {
+	local path='[A-Za-z0-9_./~+@-]+' dir=. branch url
+	local form="^(cd ($path) && )?git (-C ($path) )?push ((-q|-u|--quiet|--set-upstream) )*origin HEAD:(main|master)( 2>&1)?\$"
+	[[ "$CMD" =~ $form ]] || return 0
+	branch="${BASH_REMATCH[7]}"
+	dir=$(expand_home "${BASH_REMATCH[4]:-.}")
+	if [ -n "${BASH_REMATCH[2]}" ]; then
+		cd "$(expand_home "${BASH_REMATCH[2]}")" 2>/dev/null || return 0
+	fi
+	# A separate push URL would send the commits to a repo that wasn't checked.
+	url=$(git -C "$dir" remote get-url --all origin 2>/dev/null) || return 0
+	[ "$(git -C "$dir" remote get-url --push --all origin 2>/dev/null)" = "$url" ] || return 0
+	# Read the file from the remote's branch as it is now: a local copy can
+	# predate the promotion, and a feature branch could grant itself the mode.
+	git -C "$dir" fetch --quiet --no-tags origin "refs/heads/$branch" >/dev/null 2>&1 || return 0
+	git -C "$dir" cat-file -e FETCH_HEAD:.experiment 2>/dev/null && exit 0
+	return 0
 }
 
 # Checks one simple command (no ;, &&, ||, |) for a forbidden git push or merge.
@@ -112,17 +126,12 @@ check_segment() {
 	[ "${1:-}" = push ] || return 0
 	shift
 
-	# Positional args: the remote, then refspecs. Of the options, only the ones
-	# that rewrite or delete refs matter.
-	local positional=() tok dst destructive=0 rewrites
+	# Positional args: the remote, then refspecs. Options are skipped, and any
+	# option that deletes or mirrors refs is out of scope here.
+	local positional=() tok dst
 	for tok in "$@"; do
-		case "$tok" in
-		--force* | --delete | --mirror | --prune) destructive=1 ;;
-		--*) ;;
-		-*[fd]*) destructive=1 ;;
-		-*) ;;
-		*) positional+=("$tok") ;;
-		esac
+		tok="${tok//[\"\']/}"
+		case "$tok" in -* | *[\<\>]*) ;; *) positional+=("$tok") ;; esac
 	done
 
 	# In a directory that doesn't exist yet the current branch is unknown, so
@@ -133,7 +142,7 @@ check_segment() {
 	fi
 	if [ "${#positional[@]}" -le 1 ]; then
 		# No refspec: push.default=simple pushes the current branch.
-		is_protected "$current" && check_main_push "$dir" "${positional[0]:-}" "$current" "$destructive"
+		is_protected "$current" && ! remote_is_empty "$dir" "${positional[0]:-}" && deny_main_push "$current"
 		return 0
 	fi
 	for tok in "${positional[@]:1}"; do
@@ -141,10 +150,7 @@ check_segment() {
 		dst="${dst##*:}"
 		dst="${dst#refs/heads/}"
 		[ "$dst" = HEAD ] && dst="$current"
-		# +src forces, and an empty src (:main) deletes.
-		rewrites="$destructive"
-		case "$tok" in +* | :*) rewrites=1 ;; esac
-		is_protected "$dst" && check_main_push "$dir" "${positional[0]}" "$dst" "$rewrites"
+		is_protected "$dst" && ! remote_is_empty "$dir" "${positional[0]}" && deny_main_push "$dst"
 	done
 	return 0
 }
@@ -152,9 +158,12 @@ check_segment() {
 # Set to 1 by a cd into a directory that doesn't exist when the hook runs.
 cwd_unknown=0
 
+allow_experiment_push
+
 # Split compound commands into simple ones; quoting is not parsed, which errs
-# on the side of checking more segments, never fewer.
+# on the side of checking more segments, never fewer. 2>&1 goes first, because
+# its & would split the command.
 while IFS= read -r seg; do
 	check_segment "$seg"
-done < <(printf '%s\n' "$CMD" | awk '{ gsub(/&&|\|\||[;|&]/, "\n"); print }')
+done < <(printf '%s\n' "$CMD" | awk '{ gsub(/[0-9]*>&[0-9]/, ""); gsub(/&&|\|\||[;|&]/, "\n"); print }')
 exit 0
