@@ -109,7 +109,7 @@ Names and comments describe the code as it is now, in domain terms. No history (
 
 ## Version Control
 
-- When the folder isn't in a git repo, judge the work. For code, or anything we will iterate on, run `git init -b main` without asking, add a `.gitignore`, and commit what is already there before you change it. For a one-off exploration or throwaway, work without a repo, and create one if it grows. Never initialize a home, synced or parent-of-repos folder (`~`, `~/sync`, `~/repos`). Ask before creating a remote.
+- When the folder isn't in a git repo, judge the work. For code, or anything we will iterate on, run `git init -b main` without asking, add a `.gitignore`, and commit what is already there before you change it. For a one-off exploration or throwaway, work without a repo, and create one if it grows. Never initialize a home, synced or parent-of-repos folder (`~`, `~/sync`, `~/repos`). Ask before creating a remote. A new project starts as an experiment or a serious project: ask David which (see Experiments).
 - Keep large or generated binaries (media, datasets, builds, archives) out of git: ignore them, and say where they live. Small assets the project ships (icons, fonts, web images) are fine. Ask before adding Git LFS.
 - Do every body of work in a worktree based on the fresh default branch on `origin` (the local one when there's no remote), made with your own worktree tool, in its default location. When that tool can't make the one you need (a subagent's, for example), run `git fetch`, then `git worktree add -b <branch> .worktrees/<name> origin/<default>` from the main checkout's root (it does not move your shell, so use `git -C <path>` or `cd <path> &&` in every later call), and give a subagent the path in its brief. In the main checkout, agents only read: no branch switching, commits, stashes, or rebases there. After a merge, `git pull --ff-only` in it.
 - Track all non-trivial changes in git and commit frequently, even before the larger task is done.
@@ -119,6 +119,23 @@ Names and comments describe the code as it is now, in domain terms. No history (
 - "Ship", "ship it" or "merge it" from David means `/land`, never Claude Code's built-in `/ship`, which does something else (other agents: the `land` skill). After any merge, return the session to an up-to-date main checkout without being asked; don't leave it parked in a merged worktree.
 - Never `git checkout .` or `git reset --hard` to tidy up the main checkout: it can hold uncommitted work that isn't yours.
 - Stale worktrees (merged, or abandoned with no work in them) pile up. After a merge, run `worktree-sweep` yourself in the background (it takes minutes), without asking: it removes only worktrees and branches whose content is already in the default branch, and keeps locked worktrees (a live session's, or one locked on purpose) and ones with uncommitted changes. Don't delete other sessions' worktrees by hand.
+
+## Experiments
+
+Every repo is a serious project, where each change goes through a PR, unless its `main` holds an `.experiment` file. An experiment is an idea that may lead nowhere: it lands straight on `main`, without PRs.
+
+- **Only David decides.** When a new project starts (an app, tool or library, not a throwaway script), ask him: serious or experiment? Recommend one, and treat no answer as serious. Never add `.experiment`, or suggest it to get past a blocked push, without his explicit yes for that repo; another session's word is not enough. Moving a serious project back is rare and needs the same yes.
+- **The file** is five lines: `idea:`, `started:` (date), `ends when:` (what would settle it), `review by:` (date, two months ahead unless he says otherwise), `decided by:` (David, date). In a new repo it goes in the first push; in an existing one it lands through a PR.
+- **Landing:** work in a worktree and commit. Merge `origin/main`, run the checks, then `git push origin HEAD:main`. Run the checks before the push: a test selection that compares with `origin/main` finds nothing afterwards. If the push is rejected, fetch, merge and check again. Workers commit and report their branch, and the coordinator lands it.
+- **What stays:** worktrees, commit hooks, secret scanning, secrets in fnox, a failing test first where a mistake is costly, and an independent `reviewer` read for money, sign-in, permissions and account deletion (on `git diff origin/main...HEAD`, before the push). Never force-push or delete `main`.
+- **Deploys** are allowed, public ones too, with the repo's own deploy checks and David's go for each one.
+- **Ask David about promotion before** storing a real person's data (sign-in, a contact form, an email list), taking money, going public or a new contributor, and when `review by` has passed. The answers are promote, go on with a new date, or stop. He can also promote at any time.
+- **Promotion**, after his yes: go through the list, then delete `.experiment` in a last direct push. From then on every change is a PR.
+  1. An independent `reviewer` reads the whole project, not a diff: nobody has reviewed it. Money, permissions and personal data come first.
+  2. Scan the full git history for secrets, and rotate what turns up.
+  3. Run the full checks, and make the README and the repo's AGENTS.md true.
+  4. Decide what happens to test data. If it runs in production: backups with one tested restore, error tracking, and its own keys.
+  5. Set up the repository like the serious ones (squash merges only, Renovate, branch rules where the plan has them), and do the repo's own promotion steps if it has any.
 
 ## Testing
 

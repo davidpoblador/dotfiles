@@ -1,7 +1,7 @@
 ---
 name: land
-allowed-tools: Bash(git status:*), Bash(git diff:*), Bash(git branch:*), Bash(git switch:*), Bash(git add:*), Bash(git commit:*), Bash(git push:*), Bash(git pull:*), Bash(git fetch:*), Bash(git rebase:*), Bash(git log:*), Bash(git show:*), Bash(git checkout -- :*), Bash(git worktree:*), Bash(git symbolic-ref:*), Bash(gh pr create:*), Bash(gh pr merge:*), Bash(gh pr view:*), Bash(gh repo view:*), Bash(grep:*), ExitWorktree
-description: Commit, push, open a PR, squash-merge it, then return to an updated main checkout. This is what David means by "ship" or "ship it"; use it instead of the built-in /ship
+allowed-tools: Bash(git status:*), Bash(git diff:*), Bash(git branch:*), Bash(git switch:*), Bash(git add:*), Bash(git commit:*), Bash(git push:*), Bash(git pull:*), Bash(git fetch:*), Bash(git merge:*), Bash(git merge-base:*), Bash(git ls-tree:*), Bash(git rebase:*), Bash(git log:*), Bash(git show:*), Bash(git checkout -- :*), Bash(git worktree:*), Bash(git symbolic-ref:*), Bash(gh pr create:*), Bash(gh pr merge:*), Bash(gh pr view:*), Bash(gh repo view:*), Bash(grep:*), ExitWorktree
+description: Commit, push, open a PR, squash-merge it (in an experiment, push straight to main), then return to an updated main checkout. This is what David means by "ship" or "ship it"; use it instead of the built-in /ship
 ---
 
 ## Context
@@ -11,6 +11,7 @@ description: Commit, push, open a PR, squash-merge it, then return to an updated
 - Current branch: !`git branch --show-current`
 - Default branch: !`git symbolic-ref --short refs/remotes/origin/HEAD`
 - Worktrees: !`git worktree list`
+- Experiment: !`git ls-tree --name-only origin/HEAD .experiment`
 
 ## Your task
 
@@ -22,6 +23,13 @@ If the arguments name a PR (a number or URL, usually a worker's PR), land that P
 - `gh pr merge <n> --squash` (never `--delete-branch`), then confirm with `gh pr view <n>` that it is `MERGED`.
 - If a worktree holds the PR's branch (`git worktree list`), `git worktree remove <path>` and `git branch -D <branch>`. Delete the branch only when its tip matches `gh pr view <n> --json headRefOid`; otherwise it holds a commit that was never pushed, so stop and report it.
 - In the main checkout, `git pull --ff-only`. Report the PR URL and the new tip.
+
+If the Experiment line above names `.experiment`, the repo is an experiment (see Experiments in the global AGENTS.md). Do steps 1 to 3, then these instead of steps 4 to 7:
+
+- `git fetch origin && git merge origin/<default>`, then run the repo's checks for what changed. They must pass before the push.
+- `git push origin HEAD:<default>`. If it is rejected, fetch, merge, check and push again, three times at most. Never force. If the hook says that the repo is not an experiment, it was promoted: go on with step 4.
+- `git fetch origin`, and check that `git merge-base --is-ancestor HEAD origin/<default>` succeeds. That takes the place of the `MERGED` check in step 8.
+- Do step 8. In step 9, report the commit instead of a PR URL.
 
 1. Scan the diff for secrets (`sk-`, `ghp_`, `gho_`, `AKIA`, `Bearer`, passwords, private hostnames/IPs, SSH keys, `.env` contents). If anything matches, stop and report it instead of committing. Take extra care when `gh repo view --json visibility` says the repo is public.
 2. If on the default branch or a detached HEAD, create a feature branch first.

@@ -98,7 +98,8 @@
     "ask": [
       "Agent(model:fable)",
       "Agent(subagent_type:architect)",
-      "Agent(subagent_type:codex:codex-rescue)"
+      "Agent(subagent_type:codex:codex-rescue)",
+      "Edit(//**/.experiment)"
     ],
     "defaultMode": "auto"
   },

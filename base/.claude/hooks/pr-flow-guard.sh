@@ -3,9 +3,9 @@
 # ABOUTME: `gh pr merge --delete-branch`, keeping every change on the PR flow.
 #
 # Two pushes to main stay allowed: the first push to a remote with no branches
-# yet (there is nothing to open a PR against), and any push from a repo opted
-# out with `git config pr-flow.directPush true`, for repos written by tools
-# rather than reviewed. The opt-out is per clone.
+# yet (there is nothing to open a PR against), and a plain push in a repo whose
+# main holds an `.experiment` file (see Experiments in the global AGENTS.md).
+# Force pushes and deletions of main are never an exception there.
 set -uo pipefail
 # Commands are split into words below; never glob-expand them.
 set -f
@@ -24,14 +24,24 @@ deny() {
 
 is_protected() { case "$1" in main | master) return 0 ;; *) return 1 ;; esac; }
 
-# True when a push to main from repo $1 to remote $2 is one of the exceptions.
-direct_push_allowed() {
-	local dir="$1" remote="${2:-origin}"
-	[ "$(git -C "$dir" config --bool pr-flow.directPush 2>/dev/null)" = true ] && return 0
+# Denies a push to protected branch $3 from repo $1 to remote $2, unless it is
+# one of the exceptions. $4 is 1 when the push rewrites or deletes the branch.
+check_main_push() {
+	local dir="$1" remote="${2:-origin}" branch="$3" destructive="$4"
 	# An empty remote has no branch to open a PR against. ls-remote exits 2
 	# only when the remote answered with no refs at all; errors exit 128.
 	git -C "$dir" ls-remote --exit-code "$remote" >/dev/null 2>&1
-	[ $? -eq 2 ]
+	[ $? -eq 2 ] && return 0
+	# Read the file from the remote's branch as it is now: a local copy can
+	# predate the promotion, and a feature branch could grant itself the mode.
+	if ! git -C "$dir" fetch --quiet --no-tags "$remote" "refs/heads/$branch" >/dev/null 2>&1; then
+		deny "Direct push to $branch is blocked: could not fetch $remote/$branch to see if this repo is an experiment. Push a feature branch and open a PR instead, or retry when the remote answers."
+	fi
+	if ! git -C "$dir" cat-file -e FETCH_HEAD:.experiment 2>/dev/null; then
+		deny "Direct push to $branch is blocked: every change goes through a PR. Push a feature branch instead. Only David can make a repo an experiment, where direct pushes are allowed (Experiments in the global AGENTS.md)."
+	fi
+	[ "$destructive" = 0 ] ||
+		deny "Force-pushing or deleting $branch is blocked, in experiments too. Merge origin/$branch and push normally."
 }
 
 # Tokens arrive unexpanded, so a leading ~ is resolved here.
@@ -102,11 +112,17 @@ check_segment() {
 	[ "${1:-}" = push ] || return 0
 	shift
 
-	# Positional args: the remote, then refspecs. Options are skipped, and any
-	# option that deletes or mirrors refs is out of scope here.
-	local positional=() tok dst
+	# Positional args: the remote, then refspecs. Of the options, only the ones
+	# that rewrite or delete refs matter.
+	local positional=() tok dst destructive=0 rewrites
 	for tok in "$@"; do
-		case "$tok" in -*) ;; *) positional+=("$tok") ;; esac
+		case "$tok" in
+		--force* | --delete | --mirror | --prune) destructive=1 ;;
+		--*) ;;
+		-*[fd]*) destructive=1 ;;
+		-*) ;;
+		*) positional+=("$tok") ;;
+		esac
 	done
 
 	# In a directory that doesn't exist yet the current branch is unknown, so
@@ -117,8 +133,7 @@ check_segment() {
 	fi
 	if [ "${#positional[@]}" -le 1 ]; then
 		# No refspec: push.default=simple pushes the current branch.
-		is_protected "$current" && ! direct_push_allowed "$dir" "${positional[0]:-}" &&
-			deny "Direct push of $current is blocked: every change goes through a PR. Push a feature branch instead."
+		is_protected "$current" && check_main_push "$dir" "${positional[0]:-}" "$current" "$destructive"
 		return 0
 	fi
 	for tok in "${positional[@]:1}"; do
@@ -126,8 +141,10 @@ check_segment() {
 		dst="${dst##*:}"
 		dst="${dst#refs/heads/}"
 		[ "$dst" = HEAD ] && dst="$current"
-		is_protected "$dst" && ! direct_push_allowed "$dir" "${positional[0]}" &&
-			deny "Direct push to $dst is blocked: every change goes through a PR. Push a feature branch instead."
+		# +src forces, and an empty src (:main) deletes.
+		rewrites="$destructive"
+		case "$tok" in +* | :*) rewrites=1 ;; esac
+		is_protected "$dst" && check_main_push "$dir" "${positional[0]}" "$dst" "$rewrites"
 	done
 	return 0
 }
