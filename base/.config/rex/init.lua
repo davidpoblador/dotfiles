@@ -24,11 +24,12 @@ local function open_board(ctx)
   if session ~= ctx.session_id then rex.client.queue("session.select", { session_id = session }) end
 end
 
--- Servers before 1.1 have rex.plugin.restart but can't declare a plugin, so
--- they get no board and no key for it.
-pcall(function()
-  rex.plugin{ name = "com.poblador.board", module = "board" }
-  rex.action{ name = "open_board", title = "Open Board", keywords = "waiting claude sessions",
-    description = "Show what every Claude session is waiting on you for.", run = open_board }
-  rex.bind("shift+cmd+b", "open_board")
-end)
+-- Servers before 1.1 have rex.plugin.restart but can't declare a plugin.
+pcall(function() rex.plugin{ name = "com.poblador.board", module = "board" } end)
+
+-- The Mac app reads keys from the config of its own machine, but runs the calls
+-- on the server of the focused session. So the key has to be set even where the
+-- board can't run.
+rex.action{ name = "open_board", title = "Open Board", keywords = "waiting claude sessions",
+  description = "Show what every Claude session is waiting on you for.", run = open_board }
+rex.bind("shift+cmd+b", "open_board")
