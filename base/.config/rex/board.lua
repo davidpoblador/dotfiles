@@ -6,9 +6,9 @@ local style = rex.tui.style
 local MAUVE, RED, DIM = style{ fg = "#c6a0f6", bold = true }, style{ fg = "#ed8796", bold = true }, style{ dim = true }
 local TITLE, SELECTED = style{ bold = true }, style{ bg = "#494d64", bold = true }
 
--- Turns a board line into plain terminal text: no links, padding or bold marks.
+-- Turns a board line into plain terminal text: no links, padding, bold marks or escapes.
 local function plain(s)
-  s = s:gsub("&nbsp;", " "):gsub("%[([^%]]*)%]%(https?://[^%)]*%)", "%1"):gsub("%*%*", ""):gsub("`", "")
+  s = s:gsub("\\(%p)", "%1"):gsub("&nbsp;", " "):gsub("%[([^%]]*)%]%(https?://[^%)]*%)", "%1"):gsub("%*%*", ""):gsub("`", "")
   return (s:gsub("%s+", " "):gsub("^ ", ""):gsub(" $", ""))
 end
 
@@ -78,13 +78,14 @@ local function target(self)
   return row, session
 end
 
-local function jump(self)
+-- Shows the session in the app that pressed the key: several can be connected.
+local function jump(self, _, ctx)
   local row, session = target(self)
   if not row then return end
   local done, err = rex.call("session.focus_block", { session_id = session, block_id = row.board.block })
   if not done then self.cache.note = "Could not jump: " .. tostring(err) return end
-  local ok = pcall(rex.client.queue, "session.select", { session_id = session })
-  self.cache.note = ok and "Showing " .. row.board.name or "Focused " .. row.board.name .. ", but no app is connected to show it."
+  local shown, why = rex.call("client.perform", { client_id = ctx.client_id, action = "session.select", args = { session_id = session } })
+  self.cache.note = shown and "Showing " .. row.board.name or "Focused " .. row.board.name .. ", but the app did not show it: " .. tostring(why)
 end
 
 -- Types the answer into the session's terminal, after the item's number.
@@ -130,11 +131,12 @@ rex.block_type{
     list:list{ items = items, selected = self.state.index, selected_style = SELECTED,
       columns = { { width = 16 }, { min_width = 10 } } }
   end,
-  keys = {
-    j = function(self) move(self, 1) end, down = function(self) move(self, 1) end,
-    k = function(self) move(self, -1) end, up = function(self) move(self, -1) end,
-    enter = jump, a = answer,
-    tab = function(self) self.state.all = not self.state.all; load(self) end,
+  methods = {
+    next = { title = "Next Line", description = "Select the next line.", keys = { "j", "down" }, repeats = true, run = function(self) move(self, 1) end },
+    previous = { title = "Previous Line", description = "Select the previous line.", keys = { "k", "up" }, repeats = true, run = function(self) move(self, -1) end },
+    jump = { title = "Jump to Session", description = "Show the session of the selected line.", keys = "enter", run = jump },
+    answer = { title = "Answer Item", description = "Type an answer into the session of the selected line.", keys = "a", run = answer },
+    toggle_all = { title = "Show All Items", description = "Switch between your items and all items.", keys = "tab",
+      run = function(self) self.state.all = not self.state.all; load(self) end },
   },
-  repeats = { "j", "k", "down", "up" },
 }
