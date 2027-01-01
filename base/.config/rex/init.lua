@@ -1,27 +1,48 @@
 -- ABOUTME: Rex server config. Adds the board pane, which lists what every Claude
 -- ABOUTME: session waits on David for, and shift+cmd+b to open it or go to it.
 
-local BOARD = "com.poblador.board.waiting"
+local BOARD, LABEL = "com.poblador.board.waiting", "🙋 Board"
+
+-- Calls a method on a session. An app is attached to all its sessions, while
+-- `rex do` is attached to one and has to attach to the others first.
+local function call_in(session, method, args)
+  args.session_id = session
+  local result, err = rex.call(method, args)
+  if err and rex.call("session.attach", { session_id = session }) then result, err = rex.call(method, args) end
+  return result, err
+end
 
 -- Returns the session, block and window of a board that is open in any session.
 local function find_board()
   for _, session in ipairs((rex.call("session.list", {}) or {}).sessions or {}) do
-    local held = rex.call("session.list_blocks", { session_id = session.session_id })
+    local held = call_in(session.session_id, "session.list_blocks", {})
     for _, block in ipairs(held and held.blocks or {}) do
       if block.flavor == BOARD then return session.session_id, block.block_id, block.window_id end
     end
   end
 end
 
-local function open_board(ctx)
-  local session, block, window = find_board()
-  if not session then
-    local made, err = rex.call("session.new_window", { session_id = ctx.session_id, window_label = "Board", layout = { block = { flavor = BOARD } } })
-    return made or error("Could not open the board: " .. tostring(err))
+-- The board gets a session of its own, apart from the work. That session can
+-- stay behind, empty, when its pane is closed.
+local function create_board()
+  local window = { window_label = "Waiting", layout = { block = { flavor = BOARD } } }
+  local made, err
+  for _, session in ipairs((rex.call("session.list", {}) or {}).sessions or {}) do
+    if session.label == LABEL then made, err = call_in(session.session_id, "session.new_window", window) end
   end
+  if not made then made, err = rex.call("session.create", { label = LABEL, initial_windows = { window } }) end
+  if not made then error("Could not open the board: " .. tostring(err)) end
+  rex.sleep(0.3) -- lets the app attach to the session first
+  return find_board()
+end
+
+local function open_board()
+  local session, block, window = find_board()
+  if not session then session, block, window = create_board() end
+  if not session then error("The board opened, but Rex does not list it.") end
   -- The board asks the app to show it: rex.client.queue from here has no effect
   -- in an app whose own server is another one.
-  local _, err = rex.call("com.poblador.board.show", { session_id = session, block_id = block, args = { session_id = session, window_id = window } })
+  local _, err = call_in(session, "com.poblador.board.show", { block_id = block, args = { session_id = session, window_id = window } })
   if err then error("Could not go to the board: " .. tostring(err)) end
 end
 
